@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="2026-12-11 button-v1">
+<meta name="build" content="2026-12-11 button-v2 offline">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#ECFCCB">
 <title>Face Scan Launch Experience</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#02140a">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 @font-face{font-family:'Sora';font-weight:600;font-display:swap;src:url(fonts/sora-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Sora';font-weight:700;font-display:swap;src:url(fonts/sora-latin-700-normal.woff2) format('woff2')}
@@ -967,20 +970,29 @@ html.btn [data-stage=idle] #startBtn{display:block}
   }
   $('startBtn').addEventListener('click', function () { startNow(); });
 
-  /* ---------- remote control (only when served by server.py and opened with ?remote) ----------
-     A phone on the same Wi-Fi opens http://<this computer>:8765/remote and sends commands; this page listens and reports its state back.
-     Press I on this screen to see the address. */
+  /* ---------- remote control ----------
+     Two ways, both optional:
+     1) ?remote  - page served by server.py on a laptop; a phone on the same Wi-Fi opens http://<laptop>:8765/remote (works with no internet).
+     2) ?net     - works from the hosted (GitHub Pages) page: screen and phone meet through a public MQTT relay on the internet.
+                   The screen makes a private room code and shows a QR code (tap the small phone icon bottom-left, or press I).
+                   ?room=CODE picks the code yourself, ?broker=wss://... uses your own broker. */
   (function () {
-    if (location.protocol.indexOf('http') !== 0 || !/[?&]remote\b/.test(location.search) || !window.EventSource) return;
-    var infoEl = null;
-    function post(path, obj) { try { fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }).catch(function () {}); } catch (e) {} }
-    var repT = 0;
-    window.__rep = function () { clearTimeout(repT); repT = setTimeout(report, 60); };
-    function report() { post('/api/state', { stage: stage, hold: HOLD, muted: Voice.isMuted(), vol: Math.round(Voice.vol() * 100), cam: camLive(), t: Date.now() }); }
-    setInterval(report, 2000);
-    var forceStart = startNow;
+    var qs = location.search, NET = /[?&](net\b|room=)/.test(qs);
+    var LOCAL = !NET && location.protocol.indexOf('http') === 0 && /[?&]remote\b/.test(qs) && !!window.EventSource;
+    if (!NET && !LOCAL) return;
+    var infoEl = null, transport = null;
+    var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+    var mb = qs.match(/[?&]broker=([^&]+)/); if (mb) BROKERS = [decodeURIComponent(mb[1])];
+    var room = null;
+    if (NET) {
+      var mr = qs.match(/[?&]room=([A-Za-z0-9_-]{4,64})/);
+      try { room = mr ? mr[1] : localStorage.getItem('lcdaRoom'); } catch (e) {}
+      if (!room) { room = ''; var cs = 'abcdefghjkmnpqrstuvwxyz23456789'; var ra = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(ra); for (var k = 0; k < 12; k++) room += cs[ra[k] % cs.length]; }
+      try { localStorage.setItem('lcdaRoom', room); } catch (e) {}
+    }
+    function getState() { return { stage: stage, hold: HOLD, muted: Voice.isMuted(), vol: Math.round(Voice.vol() * 100), cam: camLive(), t: Date.now() }; }
     function run(m) {
-      if (m.cmd === 'start') forceStart();
+      if (m.cmd === 'start') startNow();
       else if (m.cmd === 'restart') { reset(); }
       else if (m.cmd === 'hold') { HOLD = (m.v === undefined) ? !HOLD : !!m.v; }
       else if (m.cmd === 'mute') { Voice.toggle(); }
@@ -988,19 +1000,87 @@ html.btn [data-stage=idle] #startBtn{display:block}
       else if (m.cmd === 'replay') { clearAll(); Voice.stop(); Voice.stopFx(); canRestart = false; startEnergy(); }
       report();
     }
-    var es = new EventSource('/api/events');
-    es.onmessage = function (e) { try { run(JSON.parse(e.data)); } catch (x) {} };
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'i' && e.key !== 'I') return;
+    function loadScript(src) { return new Promise(function (ok, no) { var el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); }); }
+
+    if (LOCAL) {
+      transport = {
+        send: function (st) { try { fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st) }).catch(function () {}); } catch (e) {} },
+        address: function () { return fetch('/api/info').then(function (r) { return r.json(); }).then(function (d) { return { text: d.urls.join('<br>'), url: d.urls[0] }; }); }
+      };
+      var es = new EventSource('/api/events');
+      es.onmessage = function (e) { try { run(JSON.parse(e.data)); } catch (x) {} };
+    } else {
+      var base = location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
+      var remoteUrl = base + 'remote.html?room=' + room + (mb ? '&broker=' + mb[1] : '');
+      var topicCmd = 'lcda-launch-v1/' + room + '/cmd', topicState = 'lcda-launch-v1/' + room + '/state';
+      var client = null, up = false, bi = 0;
+      transport = {
+        send: function (st) { if (client && up) { try { client.publish(topicState, JSON.stringify(st), { retain: true }); } catch (e) {} } },
+        address: function () { return Promise.resolve({ text: remoteUrl.replace(/&/g, '&amp;'), url: remoteUrl, room: room }); }
+      };
+      loadScript('vendor/mqtt.min.js').then(function () {
+        (function tryBroker() {
+          var url = BROKERS[bi % BROKERS.length], opened = false, dead = false;
+          var c = mqtt.connect(url, { clientId: 'lcda-show-' + Math.random().toString(16).slice(2, 10), reconnectPeriod: 0, connectTimeout: 8000, keepalive: 30, clean: true });
+          c.on('connect', function () { opened = true; up = true; client = c; c.subscribe(topicCmd); report(); });
+          c.on('message', function (t, msg) { try { run(JSON.parse(msg.toString())); } catch (x) {} });
+          function lost() { if (dead) return; dead = true; up = false; if (client === c) client = null; try { c.end(true); } catch (e) {} if (!opened) bi++; setTimeout(tryBroker, 2500); }
+          c.on('close', lost); c.on('error', function () {});
+        })();
+      }).catch(function () {});
+    }
+
+    var repT = 0;
+    function report() { if (transport) transport.send(getState()); }
+    window.__rep = function () { clearTimeout(repT); repT = setTimeout(report, 60); };
+    setInterval(report, 2000);
+
+    function showInfo() {
       if (infoEl) { infoEl.remove(); infoEl = null; return; }
-      fetch('/api/info').then(function (r) { return r.json(); }).then(function (d) {
+      transport.address().then(function (d) {
         infoEl = document.createElement('div');
-        infoEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;background:rgba(0,20,10,.92);color:#E8FFF0;padding:28px 40px;border-radius:18px;font:600 24px/1.5 system-ui,sans-serif;text-align:center;border:1px solid #4ADE80';
-        infoEl.innerHTML = 'Phone remote control<br><span style="font-size:34px;color:#86EFAC">' + d.urls.join('<br>') + '</span><br><span style="font-size:15px;opacity:.7">Press I to close</span>';
+        infoEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;background:rgba(0,20,10,.94);color:#E8FFF0;padding:26px 36px;border-radius:18px;font:600 20px/1.5 system-ui,sans-serif;text-align:center;border:1px solid #4ADE80;max-width:90vw';
+        var qr = '';
+        if (NET && window.qrcode) { try { var q = qrcode(0, 'M'); q.addData(d.url); q.make(); qr = '<div style="background:#fff;display:inline-block;padding:12px;border-radius:10px;margin:10px 0">' + q.createSvgTag({ cellSize: 6, margin: 0, scalable: false }) + '</div><br>'; } catch (e) {} }
+        infoEl.innerHTML = 'Phone remote' + (NET ? ' (scan with the phone camera)' : '') + '<br>' + qr + '<span style="font-size:' + (NET ? '15' : '30') + 'px;color:#86EFAC;word-break:break-all">' + d.text + '</span><br><span style="font-size:14px;opacity:.7">Tap anywhere or press I to close</span>';
+        infoEl.addEventListener('click', function () { infoEl.remove(); infoEl = null; });
         document.body.appendChild(infoEl);
       }).catch(function () {});
-    });
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'i' || e.key === 'I') showInfo(); });
+    if (NET) {
+      loadScript('vendor/qrcode.js').catch(function () {});
+      var b = document.createElement('button');
+      b.id = 'remoteBtn'; b.type = 'button'; b.setAttribute('aria-label', 'Phone remote'); b.textContent = '📱';
+      b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:30;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,20,10,.45);font-size:22px;opacity:.35;display:none;cursor:pointer';
+      b.addEventListener('click', showInfo);
+      document.body.appendChild(b);
+      var st = document.createElement('style'); st.textContent = '[data-stage=idle] #remoteBtn{display:block!important}'; document.head.appendChild(st);
+    }
     report();
+  })();
+
+
+  /* ---------- offline mode: saves the whole show on this device the first time it is opened with internet ---------- */
+  (function () {
+    if (!('serviceWorker' in navigator) || location.protocol.indexOf('http') !== 0 || /[?&]remote\b/.test(location.search)) return;
+    var pill = null;
+    function toast(t) {
+      try {
+        pill = pill || document.createElement('div');
+        pill.textContent = t;
+        pill.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99;padding:9px 18px;border-radius:999px;background:rgba(2,20,10,.85);color:#E8FFF0;font:600 15px system-ui,sans-serif;border:1px solid #4ADE80;pointer-events:none';
+        document.body.appendChild(pill); setTimeout(function () { try { pill.remove(); } catch (e) {} }, 5000);
+      } catch (e) {}
+    }
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (e.data && e.data.lcdaCache === 'ready') toast('Ready for offline use \u2713');
+      else if (e.data && e.data.lcdaCache === 'partial') toast('Offline copy incomplete - reload once with internet');
+    });
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}     // ask Android not to clear the saved copy
+    });
   })();
 
   // start loading the detector right away so the first scan is quick

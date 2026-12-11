@@ -34,23 +34,39 @@ small{opacity:.65;line-height:1.4}
 <div class="row"><button class="alt" id="mute" data-c="mute">🔊 Sound on</button><button class="alt" data-c="restart" style="visibility:hidden"></button></div>
 <div class="vol"><button class="alt" id="vd">−</button><div class="v" id="vv">100%</div><button class="alt" id="vu">+</button></div>
 <small>START NOW runs the scan even if nobody is in front of the camera. Hold walk-up stops the camera from starting the show by itself until you release it. Restart returns to the waiting screen.</small>
+<script src="vendor/mqtt.min.js"></script>
 <script>
 var NAMES={idle:'Waiting for someone',starting:'Starting camera',position:'Face in frame',scanning:'Scanning',granted:'Scan complete',energy:'Launch video',reveal:'Launch video',denied:'Camera blocked'};
-var S={},pin=sessionStorage.getItem('pin')||'';
-function send(o){fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json','X-Pin':pin},body:JSON.stringify(o)}).then(function(r){if(r.status===403){askPin();}}).catch(function(){});if(navigator.vibrate)navigator.vibrate(20)}
+var S={},pin=sessionStorage.getItem('pin')||'',q=new URLSearchParams(location.search),ROOM=q.get('room'),lastLive=0,connected=false,known=false;
+var BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];if(q.get('broker'))BROKERS=[q.get('broker')];
+var client=null,bi=0,TC='lcda-launch-v1/'+ROOM+'/cmd',TS='lcda-launch-v1/'+ROOM+'/state';
 function askPin(){document.getElementById('pinbox').style.display='block';var i=document.getElementById('pin');i.onchange=function(){pin=i.value;sessionStorage.setItem('pin',pin);document.getElementById('pinbox').style.display='none'}}
-document.querySelectorAll('button[data-c]').forEach(function(b){b.onclick=function(){var c=b.getAttribute('data-c');if(c==='start'&&S.stage&&['scanning','granted','energy','reveal'].indexOf(S.stage)>=0&&!confirm('A scene is already running. Start again anyway? (It will restart first.)')){return}if(c==='start'&&S.stage&&['scanning','granted','energy','reveal'].indexOf(S.stage)>=0){send({cmd:'restart'});setTimeout(function(){send({cmd:'start'})},900);return}if(c==='hold')send({cmd:'hold',v:!S.hold});else send({cmd:c})}});
+function send(o){
+  if(ROOM){if(client&&connected){try{client.publish(TC,JSON.stringify(o))}catch(e){}}}
+  else{fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json','X-Pin':pin},body:JSON.stringify(o)}).then(function(r){if(r.status===403){askPin();}}).catch(function(){})}
+  if(navigator.vibrate)navigator.vibrate(20)}
+document.querySelectorAll('button[data-c]').forEach(function(b){b.onclick=function(){var c=b.getAttribute('data-c');var running=S.stage&&['scanning','granted','energy','reveal'].indexOf(S.stage)>=0;if(c==='start'&&running){if(!confirm('A scene is already running. Start again anyway? (It will restart first.)'))return;send({cmd:'restart'});setTimeout(function(){send({cmd:'start'})},900);return}if(c==='hold')send({cmd:'hold',v:!S.hold});else send({cmd:c})}});
 document.getElementById('vd').onclick=function(){send({cmd:'vol',v:Math.max(0,(S.vol==null?100:S.vol)-10)})};
 document.getElementById('vu').onclick=function(){send({cmd:'vol',v:Math.min(100,(S.vol==null?100:S.vol)+10)})};
-function poll(){fetch('/api/state').then(function(r){return r.json()}).then(function(d){
-  S=d.state||{};var live=d.age!=null&&d.age<6;
+function render(live,msg){
   document.getElementById('dot').className='dot'+(live?' on':'');
-  document.getElementById('st').textContent=live?(NAMES[S.stage]||S.stage||'—'):'Show screen not connected';
-  document.getElementById('sub').textContent=live?('Camera '+(S.cam?'on':'off')+(S.hold?' · walk-up on hold':'')):'Open the show page on the TV computer';
+  document.getElementById('st').textContent=msg||(live?(NAMES[S.stage]||S.stage||'—'):'Show screen not connected');
+  document.getElementById('sub').textContent=live?('Camera '+(S.cam?'on':'off')+(S.hold?' · walk-up on hold':'')):(ROOM?(connected?'Waiting for the show screen (room '+ROOM+')':'Connecting to the relay…'):'Open the show page on the TV computer');
   var h=document.getElementById('hold');h.textContent=S.hold?'▶ Release walk-up (ON HOLD)':'⏸ Hold walk-up (off)';h.className=S.hold?'on':'alt';
   var m=document.getElementById('mute');m.textContent=S.muted?'🔇 Sound muted':'🔊 Sound on';m.className=S.muted?'warn':'alt';
-  document.getElementById('vv').textContent=(S.vol==null?'–':S.vol)+'%';
-  if(d.pin&&!pin)askPin();
-}).catch(function(){document.getElementById('dot').className='dot';document.getElementById('st').textContent='Cannot reach the computer'}).finally(function(){setTimeout(poll,1000)})}
-poll();
+  document.getElementById('vv').textContent=(S.vol==null?'–':S.vol)+'%';}
+if(ROOM){
+  (function tryBroker(){
+    var opened=false,dead=false,c=mqtt.connect(BROKERS[bi%BROKERS.length],{clientId:'lcda-phone-'+Math.random().toString(16).slice(2,10),reconnectPeriod:0,connectTimeout:8000,keepalive:30,clean:true});
+    c.on('connect',function(){opened=true;connected=true;client=c;c.subscribe(TS)});
+    c.on('message',function(t,m,pkt){try{S=JSON.parse(m.toString());known=true;if(!(pkt&&pkt.retain))lastLive=Date.now();else lastLive=Math.max(lastLive,0)}catch(e){}});
+    function lost(){if(dead)return;dead=true;connected=false;if(client===c)client=null;try{c.end(true)}catch(e){}if(!opened)bi++;setTimeout(tryBroker,2500)}
+    c.on('close',lost);c.on('error',function(){});
+  })();
+  setInterval(function(){var live=Date.now()-lastLive<6500;render(live&&known)},500);render(false);
+}else{
+  (function poll(){fetch('/api/state').then(function(r){return r.json()}).then(function(d){
+    S=d.state||{};var live=d.age!=null&&d.age<6;connected=true;render(live);if(d.pin&&!pin)askPin();
+  }).catch(function(){document.getElementById('dot').className='dot';document.getElementById('st').textContent='Cannot reach the computer'}).finally(function(){setTimeout(poll,1000)})})();
+}
 </script></body></html>
