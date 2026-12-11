@@ -1052,10 +1052,11 @@ html.btn [data-stage=idle] #startBtn{display:block}
       loadScript('vendor/qrcode.js').catch(function () {});
       var b = document.createElement('button');
       b.id = 'remoteBtn'; b.type = 'button'; b.setAttribute('aria-label', 'Phone remote'); b.textContent = '📱';
-      b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:30;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,20,10,.45);font-size:22px;opacity:.35;display:none;cursor:pointer';
+      b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:30;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,20,10,.45);font-size:22px;opacity:.5;display:none;cursor:pointer';
       b.addEventListener('click', showInfo);
       document.body.appendChild(b);
-      var st = document.createElement('style'); st.textContent = '[data-stage=idle] #remoteBtn{display:block!important}'; document.head.appendChild(st);
+      var appEl = document.getElementById('app');
+      setInterval(function () { b.style.display = (appEl && appEl.getAttribute('data-stage') === 'idle') ? 'block' : 'none'; }, 400);
     }
     report();
   })();
