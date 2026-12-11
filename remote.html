@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LCDA Remote</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#03170C;color:#E8FFF0;min-height:100vh;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto}
+h1{margin:4px 0 0;font-size:20px;letter-spacing:.04em}
+.status{display:flex;align-items:center;gap:10px;background:#07301A;border:1px solid #14532D;border-radius:14px;padding:12px 14px;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:#EF4444;flex:none}.dot.on{background:#4ADE80;box-shadow:0 0 10px #4ADE80}
+.status b{font-size:17px}
+button{font:inherit;font-weight:700;border:0;border-radius:16px;color:#fff;background:#16A34A;padding:22px 12px;font-size:20px;touch-action:manipulation}
+button:active{transform:scale(.98);filter:brightness(1.15)}
+button.big{padding:36px 12px;font-size:26px;background:linear-gradient(#22C55E,#15803D)}
+button.alt{background:#0F3D22;border:1px solid #1F6B3E}
+button.warn{background:#92400E}
+button.on{background:#B45309}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vol{display:grid;grid-template-columns:70px 1fr 70px;gap:10px;align-items:center;background:#07301A;border:1px solid #14532D;border-radius:16px;padding:10px}
+.vol button{padding:14px 0;font-size:24px}.vol .v{text-align:center;font-size:22px;font-weight:700}
+small{opacity:.65;line-height:1.4}
+#pinbox{display:none;background:#07301A;border:1px solid #14532D;border-radius:14px;padding:12px}
+#pinbox input{width:100%;font-size:22px;padding:10px;border-radius:10px;border:0;margin-top:8px}
+</style></head><body>
+<h1>LCDA LAUNCH · REMOTE</h1>
+<div class="status"><span class="dot" id="dot"></span><div><b id="st">Connecting…</b><br><small id="sub"></small></div></div>
+<div id="pinbox">PIN required<input id="pin" inputmode="numeric" placeholder="PIN"></div>
+<button class="big" data-c="start">▶ START NOW</button>
+<div class="row">
+  <button class="alt" data-c="restart">↺ Restart</button>
+  <button class="alt" data-c="replay">⟳ Replay launch</button>
+</div>
+<button class="alt" id="hold" data-c="hold">⏸ Hold walk-up (off)</button>
+<div class="row"><button class="alt" id="mute" data-c="mute">🔊 Sound on</button><button class="alt" data-c="restart" style="visibility:hidden"></button></div>
+<div class="vol"><button class="alt" id="vd">−</button><div class="v" id="vv">100%</div><button class="alt" id="vu">+</button></div>
+<small>START NOW runs the scan even if nobody is in front of the camera. Hold walk-up stops the camera from starting the show by itself until you release it. Restart returns to the waiting screen.</small>
+<script>
+var NAMES={idle:'Waiting for someone',starting:'Starting camera',position:'Face in frame',scanning:'Scanning',granted:'Scan complete',energy:'Launch video',reveal:'Launch video',denied:'Camera blocked'};
+var S={},pin=sessionStorage.getItem('pin')||'';
+function send(o){fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json','X-Pin':pin},body:JSON.stringify(o)}).then(function(r){if(r.status===403){askPin();}}).catch(function(){});if(navigator.vibrate)navigator.vibrate(20)}
+function askPin(){document.getElementById('pinbox').style.display='block';var i=document.getElementById('pin');i.onchange=function(){pin=i.value;sessionStorage.setItem('pin',pin);document.getElementById('pinbox').style.display='none'}}
+document.querySelectorAll('button[data-c]').forEach(function(b){b.onclick=function(){var c=b.getAttribute('data-c');if(c==='start'&&S.stage&&['scanning','granted','energy','reveal'].indexOf(S.stage)>=0&&!confirm('A scene is already running. Start again anyway? (It will restart first.)')){return}if(c==='start'&&S.stage&&['scanning','granted','energy','reveal'].indexOf(S.stage)>=0){send({cmd:'restart'});setTimeout(function(){send({cmd:'start'})},900);return}if(c==='hold')send({cmd:'hold',v:!S.hold});else send({cmd:c})}});
+document.getElementById('vd').onclick=function(){send({cmd:'vol',v:Math.max(0,(S.vol==null?100:S.vol)-10)})};
+document.getElementById('vu').onclick=function(){send({cmd:'vol',v:Math.min(100,(S.vol==null?100:S.vol)+10)})};
+function poll(){fetch('/api/state').then(function(r){return r.json()}).then(function(d){
+  S=d.state||{};var live=d.age!=null&&d.age<6;
+  document.getElementById('dot').className='dot'+(live?' on':'');
+  document.getElementById('st').textContent=live?(NAMES[S.stage]||S.stage||'—'):'Show screen not connected';
+  document.getElementById('sub').textContent=live?('Camera '+(S.cam?'on':'off')+(S.hold?' · walk-up on hold':'')):'Open the show page on the TV computer';
+  var h=document.getElementById('hold');h.textContent=S.hold?'▶ Release walk-up (ON HOLD)':'⏸ Hold walk-up (off)';h.className=S.hold?'on':'alt';
+  var m=document.getElementById('mute');m.textContent=S.muted?'🔇 Sound muted':'🔊 Sound on';m.className=S.muted?'warn':'alt';
+  document.getElementById('vv').textContent=(S.vol==null?'–':S.vol)+'%';
+  if(d.pin&&!pin)askPin();
+}).catch(function(){document.getElementById('dot').className='dot';document.getElementById('st').textContent='Cannot reach the computer'}).finally(function(){setTimeout(poll,1000)})}
+poll();
+</script></body></html>

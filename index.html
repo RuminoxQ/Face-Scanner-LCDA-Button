@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="build" content="2026-12-11 button-v1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ECFCCB">
+<title>Face Scan Launch Experience</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:'Sora';font-weight:600;font-display:swap;src:url(fonts/sora-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:700;font-display:swap;src:url(fonts/sora-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:800;font-display:swap;src:url(fonts/sora-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:400;font-display:swap;src:url(fonts/dm-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:500;font-display:swap;src:url(fonts/dm-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:700;font-display:swap;src:url(fonts/dm-sans-latin-700-normal.woff2) format('woff2')}
+
+:root{--accent:#16A34A}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#ECFCCB;overflow:hidden}
+body{font-family:'DM Sans',system-ui,-apple-system,sans-serif;color:#14532D;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font-family:inherit}
+
+@keyframes dcScan{0%{top:2%}50%{top:96%}100%{top:2%}}
+@keyframes dcPulse{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes dcSpin{to{transform:rotate(360deg)}}
+@keyframes dcPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes dcFlash{0%,74%{opacity:0}94%{opacity:1}100%{opacity:1}}
+@keyframes dcRise{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes dcRingOut{0%{transform:scale(1);opacity:.65}100%{transform:scale(1.4);opacity:0}}
+@keyframes dcFall{0%{transform:translateY(-14vh) rotate(0deg)}100%{transform:translateY(112vh) rotate(620deg)}}
+@keyframes dcShock{0%{transform:translate(-50%,-50%) scale(.2);opacity:.9}100%{transform:translate(-50%,-50%) scale(10);opacity:0}}
+@keyframes dcFloat{0%{transform:translate(0,0);opacity:0}20%{opacity:.9}50%{transform:translate(16px,-18vh)}80%{opacity:.7}100%{transform:translate(-12px,-40vh);opacity:0}}
+@keyframes dcRiseLeaf{0%{transform:translateY(0) rotate(0deg);opacity:0}15%{opacity:1}100%{transform:translateY(-72vh) rotate(260deg);opacity:0}}
+@keyframes dcRays{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(0deg)}60%{opacity:1}100%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(40deg)}}
+@keyframes dcDraw{to{stroke-dashoffset:0}}
+
+#app{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;background:#ECFCCB}
+.abs{position:absolute;top:0;left:0;width:100%;height:100%}
+.glow{position:absolute;border-radius:50%}
+.g1{left:-12%;top:-20%;width:60%;height:90%;background:radial-gradient(closest-side,rgba(34,197,94,.28),transparent)}
+.g2{right:-14%;bottom:-30%;width:70%;height:100%;background:radial-gradient(closest-side,rgba(74,222,128,.2),transparent)}
+.skyline{position:absolute;left:50%;bottom:1.5vh;transform:translateX(-50%);width:92vw;width:min(92vw,130vh);opacity:.95;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+
+.scape{position:absolute;left:0;right:0;bottom:7vh;width:100%;height:34vh;pointer-events:none}
+.fauna{position:absolute;left:0;right:0;bottom:3.2vh;height:0;pointer-events:none;display:none}
+[data-stage=reveal] .fauna{display:block;animation:fIn 1.6s .9s both}
+@keyframes fIn{from{opacity:0}to{opacity:.97}}
+.animal{position:absolute;left:0;bottom:0;will-change:transform}
+.a-deer{display:block;height:15vh;width:auto;overflow:visible}
+.a-tiger{display:block;height:9vh;width:auto;overflow:visible}
+.a-ele{display:block;height:15vh;width:auto;overflow:visible}
+.a-tapir{display:block;height:7.5vh;width:auto;overflow:visible}
+.a-horn{display:block;height:8vh;width:auto;overflow:visible}
+#swing{display:none}
+[data-stage=reveal] #swing{display:inline;animation:fIn 1.6s .9s both}
+.sky{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none;display:none}
+[data-stage=reveal] .sky{display:block;animation:fIn 1.6s 1.4s both}
+.flyer{position:absolute;left:0;will-change:transform}
+.walk{animation:bob 1s ease-in-out infinite}
+@keyframes goR{from{transform:translateX(-24vw)}to{transform:translateX(124vw)}}
+@keyframes goL{from{transform:translateX(124vw)}to{transform:translateX(-24vw)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.5vh)}}
+.hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:15vh;pointer-events:none}
+.skyline,.scape,.hills{transition:opacity .9s ease,visibility 0s}
+[data-stage=energy] .skyline,[data-stage=reveal] .skyline,[data-stage=energy] .scape,[data-stage=reveal] .scape,[data-stage=energy] .hills,[data-stage=reveal] .hills{opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}
+.forest{position:absolute;left:0;right:0;bottom:0;width:100%;height:34vh}
+.forest{transition:opacity .9s ease,visibility 0s}
+[data-stage=energy] .forest,[data-stage=reveal] .forest{opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}
+.forest .mist{animation:mistDrift 26s ease-in-out infinite alternate}
+@keyframes mistDrift{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
+.firefly{display:none;position:absolute;border-radius:50%;background:#BEF264;box-shadow:0 0 12px 4px rgba(190,242,100,.55);opacity:0;animation:dcFloat 10s ease-in-out infinite both}
+
+/* ---------- scanner scene ---------- */
+#scene{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:0 4vw 13vh}
+.scanner{--s:60vh;position:relative;width:var(--s);height:var(--s)}
+.disc{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(closest-side,#F6FDF8,#D3F0DD);box-shadow:0 0 0 8px rgba(255,255,255,.75),0 22px 60px rgba(20,83,45,.28);transform:translateZ(0);-webkit-mask-image:-webkit-radial-gradient(white,black)}
+#video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .25s}
+[data-stage=position] #video,[data-stage=scanning] #video,[data-stage=granted] #video{opacity:1}
+[data-demo="1"] #video{opacity:0!important}
+.silhouette{position:absolute;top:0;left:0;width:100%;height:100%;display:none}
+[data-demo="1"][data-stage=position] .silhouette,[data-demo="1"][data-stage=scanning] .silhouette,[data-demo="1"][data-stage=granted] .silhouette{display:block}
+
+[data-stage=granted] .disc{background:#052712}
+.scanpct{position:absolute;left:0;top:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-weight:800;color:#fff;font-size:calc(var(--s)*.2);text-shadow:0 2px 24px rgba(0,0,0,.55),0 0 6px rgba(0,0,0,.35);font-variant-numeric:tabular-nums;pointer-events:none;transition:opacity .2s}
+.scanpct small{font-size:.5em;margin-left:.08em;font-weight:700}
+[data-stage=scanning] .scanpct{display:flex}
+.scanner.paused .scanpct{opacity:.45}
+.scanner.has .disc{box-shadow:0 0 0 8px rgba(22,163,74,.6),0 22px 60px rgba(20,83,45,.28)}
+.check{position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:50%;background:var(--accent);display:none;align-items:center;justify-content:center;box-shadow:0 0 0 7px #fff,0 12px 40px rgba(20,83,45,.4)}
+[data-stage=granted] .check{display:flex;animation:dcPop .55s ease-out both}
+.check svg{width:58%;height:58%}
+.denied{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:50%;background:rgba(240,253,244,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12%;text-align:center}
+[data-stage=denied] .denied{display:flex}
+.denied h2{margin:0;font-family:'Sora',sans-serif;font-weight:700;font-size:24px;font-size:clamp(18px,2.4vw,30px)}
+.denied p{margin:0;font-size:15px;font-size:clamp(13px,1.3vw,17px);line-height:1.45;color:#166534;max-width:360px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{cursor:pointer;min-height:48px;padding:0 22px;border-radius:999px;font-size:16px;font-weight:700;border:2px solid #14532D;background:transparent;color:#14532D;transition:filter .15s,transform .15s}
+.btn.solid{background:#14532D;color:#fff;border-color:#14532D}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,#fs:focus-visible,#tap:focus-visible{outline:3px solid #16A34A;outline-offset:4px}
+#tap{position:absolute;top:0;left:0;width:100%;height:100%;border:none;border-radius:50%;background:transparent;cursor:pointer;display:none}
+[data-stage=idle] #tap{display:block}
+[data-cam="1"][data-stage=idle] #video{opacity:.6;filter:saturate(.75) brightness(1.08)}
+[data-cam="1"][data-stage=idle] .disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,rgba(240,253,244,.55),rgba(187,247,208,.35));pointer-events:none}
+[data-cam="1"][data-stage=idle] .disc{animation:waitPulse 2.6s ease-in-out infinite}
+@keyframes waitPulse{0%,100%{box-shadow:0 0 0 8px rgba(255,255,255,.75),0 0 0 8px rgba(34,197,94,0),0 22px 60px rgba(20,83,45,.28)}50%{box-shadow:0 0 0 8px rgba(255,255,255,.75),0 0 0 26px rgba(34,197,94,.22),0 22px 60px rgba(20,83,45,.28)}}
+#enableHint{display:none;position:absolute;left:0;right:0;top:calc(100% + 26px);text-align:center;font-weight:600;letter-spacing:.06em;color:#14532D}
+[data-auto=fail][data-stage=idle] #enableHint{display:block}
+
+/* ---------- ribbon transition + launch page ---------- */
+.layer{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;display:none}
+[data-stage=energy] #silk,[data-stage=reveal] #silk,[data-stage=energy] #energy,[data-stage=reveal] #reveal{display:block}
+#scene{transition:opacity .6s ease,transform .9s ease,visibility 0s}
+[data-stage=energy] #scene,[data-stage=reveal] #scene{opacity:0;transform:scale(1.07);visibility:hidden;pointer-events:none;transition:opacity .6s ease,transform .9s ease,visibility 0s .9s}
+[data-stage=energy] #fireflies,[data-stage=reveal] #fireflies{display:none}
+#silk{display:block;background:radial-gradient(55% 70% at 8% 55%,rgba(254,252,232,.95),transparent 70%),radial-gradient(60% 80% at 100% 75%,rgba(110,200,140,.55),transparent 70%),linear-gradient(112deg,#f7fee7 0%,#ecfccb 26%,#dcfce7 52%,#bbf7d0 78%,#9ee0b4 100%)}
+@keyframes silkIn{from{opacity:0}to{opacity:1}}
+#silk .stripes{position:absolute;left:-20%;top:-20%;width:140%;height:140%;background:repeating-linear-gradient(100deg,rgba(255,255,255,0) 0 46px,rgba(255,255,255,.34) 46px 84px,rgba(22,163,74,.07) 84px 150px,rgba(255,255,255,0) 150px 210px);-webkit-mask-image:radial-gradient(75% 75% at 50% 50%,#000,transparent);mask-image:radial-gradient(75% 75% at 50% 50%,#000,transparent);animation:stripeDrift 14s linear infinite}
+@keyframes stripeDrift{from{transform:translateX(0)}to{transform:translateX(210px)}}
+#ribbons{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+#reveal{color:#14532D}
+.center{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6vh;padding:24px 24px 14vh;text-align:center}
+.logo{height:40vh;height:min(40vh,62vw);width:auto;filter:drop-shadow(0 0 22px rgba(255,255,255,.9)) drop-shadow(0 6px 18px rgba(20,83,45,.18));animation:logoIn 1.4s .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes logoIn{from{opacity:0;transform:scale(.82);filter:blur(14px) drop-shadow(0 0 22px #fff)}to{opacity:1;transform:scale(1)}}
+.rise{animation:dcRise .6s ease-out both}
+.title{margin:0;font-family:'Sora',sans-serif;font-weight:700;font-size:28px;font-size:clamp(20px,3vw,40px);letter-spacing:.14em;text-transform:uppercase;color:#14532D}
+.note{font-size:18px;font-size:clamp(15px,1.5vw,22px);color:#166534}
+.bar{display:flex;align-items:center;gap:14px;width:86vw;max-width:480px}
+.bar .track{flex:1 1 auto;height:10px;border-radius:999px;background:rgba(255,255,255,.65);overflow:hidden}
+.bar .fillbar{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#4ADE80,#15803D)}
+.bar .pct{min-width:52px;text-align:right;font-size:16px;font-weight:700;color:#14532D;font-variant-numeric:tabular-nums}
+@keyframes hintPulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* ---------- fullscreen button ---------- */
+#fs{position:fixed;top:14px;right:14px;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:50;width:44px;height:44px;border-radius:12px;border:1px solid rgba(20,83,45,.35);background:rgba(255,255,255,.65);color:#14532D;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;opacity:.75;transition:opacity .15s}
+#fs:hover,#fs:active{opacity:1}
+#fs svg{width:22px;height:22px}
+#fs .ico-out{display:none}
+#fs.on .ico-in{display:none}
+#fs.on .ico-out{display:block}
+
+@media (prefers-reduced-motion: reduce){.scanline,.firefly,.shield .r1,.shield .r2{animation:none}}
+#soundHint{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99;padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.88);color:#14532D;font:600 15px/1.2 system-ui,sans-serif;letter-spacing:.03em;box-shadow:0 6px 20px rgba(20,83,45,.18);pointer-events:none}
+@supports (width:min(1px,2px)){.scanner{--s:min(64vh,92vw,720px)}}
+@supports not (inset:0){.disc::after{top:0;right:0;bottom:0;left:0}}
+.nogap .row>*{margin:5px}.nogap .center>*+*{margin-top:2.6vh}.nogap .bar>*+*{margin-left:14px}.nogap .denied>*+*{margin-top:14px}
+
+/* ---- video backgrounds (before = waiting + scan, after = launch). ?scene brings the old painted scene back, ?ribbons the silk ribbons ---- */
+#app{background:#02140a}
+#vbg{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;background:#02140a}
+#vbg video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s ease}
+[data-stage=idle] #vLoop,[data-stage=starting] #vLoop,[data-stage=position] #vLoop,[data-stage=denied] #vLoop{opacity:1}
+[data-stage=scanning] #vScan,[data-stage=granted] #vScan{opacity:1}
+[data-stage=energy] #vAfter,[data-stage=reveal] #vAfter{opacity:1}
+html:not(.oldscene) svg.abs,html:not(.oldscene) #fireflies,html:not(.oldscene) .forest,html:not(.oldscene) .scape,html:not(.oldscene) .skyline,html:not(.oldscene) .hills,html:not(.oldscene) #silk{display:none!important}
+html:not(.oldscene) #reveal .logo{display:none}
+html:not(.oldscene) #scene{padding:0 4vw}
+html:not(.oldscene) .scanner{--s:58vh}
+@supports (width:min(1px,2px)){html:not(.oldscene) .scanner{--s:min(58vh,90vw,640px)}}
+html:not(.oldscene) #reveal .center,html:not(.oldscene) #reveal::after{display:none}   /* the video carries the launch; add ?scene to see the title and bar again */
+html:not(.oldscene) #reveal::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26vh;background:linear-gradient(rgba(0,0,0,0),rgba(0,12,6,.72));pointer-events:none}
+html:not(.oldscene) #reveal .center{z-index:2;justify-content:flex-end;padding-bottom:3.5vh;gap:1vh}
+html:not(.oldscene) #reveal .title{font-size:20px;font-size:clamp(15px,1.9vw,28px)}
+html:not(.oldscene) #reveal .note{font-size:14px;font-size:clamp(12px,1.1vw,17px)}
+html:not(.oldscene) #reveal .title{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+html:not(.oldscene) #reveal .note{color:#E8FFF0;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+html:not(.oldscene) #reveal .bar .track{background:rgba(0,0,0,.35);box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+html:not(.oldscene) #reveal .bar .pct{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+html:not(.oldscene) #enableHint,html:not(.oldscene) .denied{color:#E8FFF0}
+html:not(.oldscene) .denied h2,html:not(.oldscene) .denied p{color:#E8FFF0}
+/* ---- ?button mode: a START button at the bottom starts the scan (no walk-up trigger) ---- */
+#startBtn{display:none;position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);z-index:20;font-family:'Sora',system-ui,sans-serif;font-weight:700;letter-spacing:.22em;text-indent:.22em;font-size:24px;font-size:clamp(20px,2.4vw,38px);color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:999px;padding:.55em 2.6em;background:linear-gradient(#22C55E,#15803D);box-shadow:0 0 0 0 rgba(74,222,128,.6),0 10px 40px rgba(0,0,0,.45);cursor:pointer;animation:startPulse 2.2s ease-out infinite}
+#startBtn:active{filter:brightness(1.15)}
+#startBtn:focus{outline:3px solid #fff;outline-offset:4px}
+html.btn [data-stage=idle] #startBtn{display:block}
+@keyframes startPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.65),0 10px 40px rgba(0,0,0,.45)}70%{box-shadow:0 0 0 26px rgba(74,222,128,0),0 10px 40px rgba(0,0,0,.45)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0),0 10px 40px rgba(0,0,0,.45)}}
+</style>
+</head>
+<body>
+<div id="app" data-stage="idle" data-demo="0">
+
+<div id="vbg" aria-hidden="true">
+<video id="vLoop" src="video/before-loop.mp4" muted loop autoplay playsinline preload="auto"></video>
+<video id="vScan" src="video/before-scan.mp4" muted playsinline preload="auto"></video>
+<video id="vAfter" src="video/after.mp4" muted playsinline preload="auto"></video>
+</div>
+
+<section id="silk" class="layer" aria-hidden="true">
+<div class="stripes"></div>
+<canvas id="ribbons"></canvas>
+</section>
+
+
+<svg class="abs" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="contours" fill="none" stroke="#15803D" stroke-opacity=".13" stroke-width="1.2"></g></svg>
+<div id="fireflies"></div>
+<svg class="forest" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<path id="rfH1" fill="#CFEDB2" fill-opacity=".9"/>
+<path id="rfH2" fill="#BCE49F"/>
+<path id="rfL1" fill="#A4DB92"/>
+<rect class="mist" x="-200" y="150" width="2000" height="90" fill="url(#mist)"/>
+<path id="rfL2" fill="#74C688"/>
+<path id="rfL3" fill="#459F6C"/>
+<path id="rfV" fill="none" stroke="#3FA66B" stroke-width="1.3" stroke-opacity=".8" stroke-linecap="round"/>
+<path d="M0 300V236C200 196 380 236 560 210C760 180 980 240 1200 204C1380 178 1500 208 1600 194V300Z" fill="#4DB47B"/>
+<path id="rfF2" fill="#58BC85"/>
+<path d="M0 300V262C240 236 460 268 700 250C940 232 1200 270 1600 246V300Z" fill="#3EA569"/>
+<path id="rfF" fill="#2E9460"/>
+</svg>
+<svg class="scape" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#F0FDF4" fill-opacity=".45" stroke="#14532D" stroke-width="1.1" stroke-linejoin="round"><g opacity="0.45"><rect x="-10" y="171" width="44" height="129"/><path d="M-10 171L12.0 153L34 171"/><path d="M8 181h5"/><path d="M8 197h5"/><path d="M20 197h5"/><path d="M-4 213h5"/><path d="M8 213h5"/><path d="M-4 229h5"/><path d="M20 245h5"/><path d="M8 261h5"/><path d="M20 261h5"/><path d="M8 277h5"/><path d="M20 277h5"/></g><g opacity="0.49"><rect x="41" y="116" width="37" height="184"/><path d="M41 116L59.5 98L78 116"/><path d="M47 126h5"/><path d="M47 174h5"/><path d="M59 174h5"/><path d="M71 174h5"/><path d="M59 190h5"/><path d="M71 190h5"/><path d="M59 206h5"/><path d="M71 206h5"/><path d="M59 222h5"/><path d="M47 238h5"/><path d="M59 238h5"/><path d="M47 254h5"/><path d="M71 254h5"/><path d="M47 286h5"/><path d="M59 286h5"/></g><g opacity="0.59"><rect x="94" y="179" width="36" height="121"/><path d="M112.0 179v-16"/><path d="M100 189h5"/><path d="M124 205h5"/><path d="M100 221h5"/><path d="M124 221h5"/><path d="M112 237h5"/><path d="M124 237h5"/><path d="M100 253h5"/><path d="M124 253h5"/><path d="M100 269h5"/><path d="M112 269h5"/><path d="M100 285h5"/><path d="M112 285h5"/></g><g opacity="0.57"><rect x="136" y="135" width="60" height="165"/><path d="M136 135L166.0 117L196 135"/><path d="M142 145h5"/><path d="M154 145h5"/><path d="M190 145h5"/><path d="M142 161h5"/><path d="M154 161h5"/><path d="M166 161h5"/><path d="M142 177h5"/><path d="M154 177h5"/><path d="M166 177h5"/><path d="M178 177h5"/><path d="M142 209h5"/><path d="M142 225h5"/><path d="M154 225h5"/><path d="M166 225h5"/><path d="M190 225h5"/><path d="M142 241h5"/><path d="M154 241h5"/><path d="M166 241h5"/><path d="M178 241h5"/><path d="M190 241h5"/><path d="M142 257h5"/><path d="M154 257h5"/><path d="M166 257h5"/><path d="M178 257h5"/><path d="M190 257h5"/><path d="M166 273h5"/><path d="M178 273h5"/><path d="M190 273h5"/><path d="M142 289h5"/><path d="M154 289h5"/></g><g opacity="0.39"><rect x="213" y="180" width="43" height="120"/><path d="M231 206h5"/><path d="M219 222h5"/><path d="M231 238h5"/><path d="M219 254h5"/><path d="M231 270h5"/><path d="M243 270h5"/></g><g opacity="0.41"><rect x="277" y="199" width="59" height="101"/><path d="M306.5 199v-21"/><path d="M283 209h5"/><path d="M307 225h5"/><path d="M283 241h5"/><path d="M319 241h5"/><path d="M295 257h5"/><path d="M307 257h5"/><path d="M283 273h5"/><path d="M283 289h5"/><path d="M307 289h5"/></g><g opacity="0.53"><rect x="341" y="200" width="63" height="100"/><path d="M341 200L372.5 182L404 200"/><path d="M359 210h5"/><path d="M383 210h5"/><path d="M383 226h5"/><path d="M395 226h5"/><path d="M359 242h5"/><path d="M395 258h5"/><path d="M359 274h5"/><path d="M395 274h5"/><path d="M359 290h5"/><path d="M383 290h5"/></g><g opacity="0.48"><rect x="406" y="232" width="42" height="68"/><path d="M412 242h5"/><path d="M412 258h5"/><path d="M436 290h5"/></g><g opacity="0.57"><rect x="454" y="249" width="50" height="51"/><path d="M484 259h5"/><path d="M496 259h5"/><path d="M472 275h5"/><path d="M484 275h5"/></g><g opacity="0.36"><rect x="507" y="233" width="41" height="67"/><path d="M507 233L527.5 215L548 233"/><path d="M525 243h5"/><path d="M513 259h5"/><path d="M525 259h5"/><path d="M525 275h5"/><path d="M537 275h5"/></g><g opacity="0.57"><rect x="557" y="194" width="56" height="106"/><path d="M587 204h5"/><path d="M599 204h5"/><path d="M563 220h5"/><path d="M575 220h5"/><path d="M587 220h5"/><path d="M563 236h5"/><path d="M575 236h5"/><path d="M587 236h5"/><path d="M599 236h5"/><path d="M599 252h5"/><path d="M563 268h5"/><path d="M575 268h5"/><path d="M563 284h5"/><path d="M587 284h5"/></g><g opacity="0.45"><rect x="622" y="218" width="39" height="82"/><path d="M641.5 218v-25"/><path d="M628 228h5"/><path d="M652 228h5"/><path d="M640 244h5"/><path d="M652 244h5"/><path d="M628 260h5"/><path d="M628 276h5"/><path d="M640 292h5"/><path d="M652 292h5"/></g><g opacity="0.54"><rect x="664" y="233" width="62" height="67"/><path d="M706 243h5"/><path d="M694 259h5"/><path d="M706 259h5"/><path d="M670 275h5"/><path d="M694 275h5"/><path d="M706 275h5"/><path d="M718 275h5"/><path d="M670 291h5"/><path d="M694 291h5"/><path d="M706 291h5"/><path d="M718 291h5"/></g><g opacity="0.58"><rect x="728" y="224" width="44" height="76"/><path d="M728 224L750.0 206L772 224"/><path d="M734 234h5"/><path d="M758 234h5"/><path d="M734 250h5"/><path d="M746 250h5"/><path d="M758 250h5"/><path d="M734 266h5"/><path d="M746 266h5"/><path d="M758 266h5"/><path d="M746 282h5"/></g><g opacity="0.35"><rect x="779" y="199" width="42" height="101"/><path d="M779 199L800.0 181L821 199"/><path d="M785 209h5"/><path d="M785 225h5"/><path d="M785 241h5"/><path d="M809 241h5"/><path d="M809 257h5"/><path d="M785 289h5"/></g><g opacity="0.6"><rect x="843" y="228" width="38" height="72"/><path d="M849 238h5"/><path d="M849 254h5"/><path d="M861 254h5"/><path d="M849 270h5"/><path d="M873 286h5"/></g><g opacity="0.35"><rect x="888" y="222" width="39" height="78"/><path d="M907.5 222v-24"/><path d="M918 232h5"/><path d="M906 248h5"/><path d="M918 248h5"/><path d="M894 264h5"/><path d="M906 264h5"/><path d="M906 280h5"/></g><g opacity="0.37"><rect x="929" y="198" width="36" height="102"/><path d="M947.0 198v-15"/><path d="M935 208h5"/><path d="M947 208h5"/><path d="M935 224h5"/><path d="M935 240h5"/><path d="M947 272h5"/><path d="M935 288h5"/></g><g opacity="0.53"><rect x="983" y="204" width="54" height="96"/><path d="M1010.0 204v-30"/><path d="M1025 214h5"/><path d="M1001 246h5"/><path d="M1013 246h5"/><path d="M1001 262h5"/><path d="M1025 262h5"/><path d="M989 278h5"/><path d="M1013 278h5"/><path d="M1025 278h5"/><path d="M1001 294h5"/></g><g opacity="0.54"><rect x="1041" y="246" width="55" height="54"/><path d="M1068.5 246v-16"/><path d="M1059 256h5"/><path d="M1083 256h5"/><path d="M1083 272h5"/><path d="M1059 288h5"/><path d="M1071 288h5"/></g><g opacity="0.41"><rect x="1104" y="229" width="36" height="71"/><path d="M1110 239h5"/><path d="M1134 239h5"/><path d="M1110 255h5"/><path d="M1122 255h5"/><path d="M1134 271h5"/></g><g opacity="0.43"><rect x="1145" y="238" width="62" height="62"/><path d="M1145 238L1176.0 220L1207 238"/><path d="M1163 248h5"/><path d="M1175 248h5"/><path d="M1163 264h5"/><path d="M1199 264h5"/><path d="M1151 280h5"/><path d="M1175 280h5"/><path d="M1187 280h5"/></g><g opacity="0.38"><rect x="1229" y="194" width="50" height="106"/><path d="M1254.0 194v-29"/><path d="M1259 204h5"/><path d="M1271 204h5"/><path d="M1259 220h5"/><path d="M1271 220h5"/><path d="M1235 236h5"/><path d="M1247 236h5"/><path d="M1271 236h5"/><path d="M1259 252h5"/><path d="M1259 268h5"/><path d="M1271 268h5"/><path d="M1235 284h5"/><path d="M1271 284h5"/></g><g opacity="0.36"><rect x="1294" y="196" width="58" height="104"/><path d="M1294 196L1323.0 178L1352 196"/><path d="M1312 206h5"/><path d="M1336 206h5"/><path d="M1300 222h5"/><path d="M1324 222h5"/><path d="M1336 222h5"/><path d="M1300 270h5"/><path d="M1312 286h5"/><path d="M1324 286h5"/></g><g opacity="0.45"><rect x="1358" y="130" width="39" height="170"/><path d="M1358 130L1377.5 112L1397 130"/><path d="M1364 140h5"/><path d="M1364 156h5"/><path d="M1376 156h5"/><path d="M1376 172h5"/><path d="M1364 188h5"/><path d="M1388 204h5"/><path d="M1376 220h5"/><path d="M1364 236h5"/><path d="M1376 236h5"/><path d="M1364 252h5"/><path d="M1376 252h5"/><path d="M1364 268h5"/><path d="M1376 268h5"/><path d="M1364 284h5"/><path d="M1388 284h5"/></g><g opacity="0.37"><rect x="1407" y="94" width="44" height="206"/><path d="M1407 94L1429.0 76L1451 94"/><path d="M1425 104h5"/><path d="M1437 120h5"/><path d="M1413 136h5"/><path d="M1425 136h5"/><path d="M1437 136h5"/><path d="M1413 152h5"/><path d="M1425 168h5"/><path d="M1437 168h5"/><path d="M1425 200h5"/><path d="M1437 200h5"/><path d="M1425 232h5"/><path d="M1437 232h5"/><path d="M1413 248h5"/></g><g opacity="0.38"><rect x="1454" y="90" width="34" height="210"/><rect x="1460.8" y="80" width="20.4" height="10"/><path d="M1460 100h5"/><path d="M1472 132h5"/><path d="M1472 148h5"/><path d="M1460 164h5"/><path d="M1460 180h5"/><path d="M1472 180h5"/><path d="M1472 196h5"/><path d="M1460 228h5"/><path d="M1472 228h5"/><path d="M1472 244h5"/><path d="M1460 276h5"/><path d="M1472 276h5"/><path d="M1472 292h5"/></g><g opacity="0.51"><rect x="1496" y="104" width="49" height="196"/><path d="M1496 104L1520.5 86L1545 104"/><path d="M1502 114h5"/><path d="M1514 114h5"/><path d="M1526 114h5"/><path d="M1526 130h5"/><path d="M1538 130h5"/><path d="M1502 146h5"/><path d="M1514 146h5"/><path d="M1538 146h5"/><path d="M1514 162h5"/><path d="M1538 162h5"/><path d="M1514 178h5"/><path d="M1538 178h5"/><path d="M1514 210h5"/><path d="M1502 226h5"/><path d="M1514 226h5"/><path d="M1538 226h5"/><path d="M1514 242h5"/><path d="M1526 242h5"/><path d="M1502 258h5"/><path d="M1514 258h5"/><path d="M1526 258h5"/><path d="M1538 258h5"/><path d="M1502 274h5"/><path d="M1502 290h5"/></g><g opacity="0.35"><rect x="1561" y="177" width="39" height="123"/><path d="M1561 177L1580.5 159L1600 177"/><path d="M1567 187h5"/><path d="M1591 187h5"/><path d="M1579 203h5"/><path d="M1591 203h5"/><path d="M1591 219h5"/><path d="M1567 235h5"/><path d="M1591 235h5"/><path d="M1579 251h5"/><path d="M1591 251h5"/><path d="M1579 267h5"/><path d="M1591 267h5"/><path d="M1591 283h5"/></g><g opacity="0.55"><rect x="1603" y="182" width="48" height="118"/><path d="M1603 182L1627.0 164L1651 182"/><path d="M1609 192h5"/><path d="M1621 192h5"/><path d="M1645 192h5"/><path d="M1609 208h5"/><path d="M1633 208h5"/><path d="M1633 224h5"/><path d="M1645 240h5"/><path d="M1621 256h5"/><path d="M1609 288h5"/><path d="M1633 288h5"/></g></g></svg>
+<img class="skyline" src="skyline.png?v=3" alt="">
+<svg class="hills" viewBox="0 0 1600 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48L27 52L53 57L80 60L107 63L133 64L160 63L187 61L213 59L240 56L267 54L293 54L320 55L347 57L373 60L400 63L427 65L453 67L480 68L507 69L533 69L560 69L587 71L613 73L640 76L667 79L693 81L720 83L747 83L773 82L800 78L827 73L853 67L880 61L907 56L933 53L960 51L987 51L1013 51L1040 52L1067 53L1093 54L1120 53L1147 52L1173 51L1200 50L1227 50L1253 51L1280 54L1307 56L1333 59L1360 61L1387 62L1413 62L1440 60L1467 57L1493 55L1520 52L1547 51L1573 52L1600 54V140H0Z" fill="#58C487" stroke="#14532D" stroke-opacity=".55" stroke-width="1.2"/><g fill="none" stroke="#14532D" stroke-opacity=".35" stroke-width="1"><path d="M0 48L27 52L53 57L80 60L107 63L133 64L160 63L187 61L213 59L240 56L267 54L293 54L320 55L347 57L373 60L400 63L427 65L453 67L480 68L507 69L533 69L560 69L587 71L613 73L640 76L667 79L693 81L720 83L747 83L773 82L800 78L827 73L853 67L880 61L907 56L933 53L960 51L987 51L1013 51L1040 52L1067 53L1093 54L1120 53L1147 52L1173 51L1200 50L1227 50L1253 51L1280 54L1307 56L1333 59L1360 61L1387 62L1413 62L1440 60L1467 57L1493 55L1520 52L1547 51L1573 52L1600 54" transform="translate(0 9)" opacity="0.40"/><path d="M0 48L27 52L53 57L80 60L107 63L133 64L160 63L187 61L213 59L240 56L267 54L293 54L320 55L347 57L373 60L400 63L427 65L453 67L480 68L507 69L533 69L560 69L587 71L613 73L640 76L667 79L693 81L720 83L747 83L773 82L800 78L827 73L853 67L880 61L907 56L933 53L960 51L987 51L1013 51L1040 52L1067 53L1093 54L1120 53L1147 52L1173 51L1200 50L1227 50L1253 51L1280 54L1307 56L1333 59L1360 61L1387 62L1413 62L1440 60L1467 57L1493 55L1520 52L1547 51L1573 52L1600 54" transform="translate(0 18)" opacity="0.30"/><path d="M0 48L27 52L53 57L80 60L107 63L133 64L160 63L187 61L213 59L240 56L267 54L293 54L320 55L347 57L373 60L400 63L427 65L453 67L480 68L507 69L533 69L560 69L587 71L613 73L640 76L667 79L693 81L720 83L747 83L773 82L800 78L827 73L853 67L880 61L907 56L933 53L960 51L987 51L1013 51L1040 52L1067 53L1093 54L1120 53L1147 52L1173 51L1200 50L1227 50L1253 51L1280 54L1307 56L1333 59L1360 61L1387 62L1413 62L1440 60L1467 57L1493 55L1520 52L1547 51L1573 52L1600 54" transform="translate(0 27)" opacity="0.20"/></g><path d="M0 93L27 93L53 94L80 95L107 96L133 97L160 99L187 100L213 102L240 102L267 102L293 101L320 98L347 96L373 94L400 92L427 92L453 92L480 94L507 96L533 98L560 99L587 100L613 100L640 99L667 97L693 94L720 92L747 90L773 89L800 88L827 88L853 87L880 87L907 85L933 83L960 81L987 79L1013 78L1040 77L1067 78L1093 80L1120 83L1147 87L1173 90L1200 94L1227 96L1253 97L1280 98L1307 97L1333 97L1360 96L1387 95L1413 96L1440 96L1467 97L1493 98L1520 99L1547 99L1573 98L1600 97V140H0Z" fill="#2E9E62" stroke="#14532D" stroke-opacity=".6" stroke-width="1.2"/><g fill="none" stroke="#14532D" stroke-opacity=".35" stroke-width="1"><path d="M0 93L27 93L53 94L80 95L107 96L133 97L160 99L187 100L213 102L240 102L267 102L293 101L320 98L347 96L373 94L400 92L427 92L453 92L480 94L507 96L533 98L560 99L587 100L613 100L640 99L667 97L693 94L720 92L747 90L773 89L800 88L827 88L853 87L880 87L907 85L933 83L960 81L987 79L1013 78L1040 77L1067 78L1093 80L1120 83L1147 87L1173 90L1200 94L1227 96L1253 97L1280 98L1307 97L1333 97L1360 96L1387 95L1413 96L1440 96L1467 97L1493 98L1520 99L1547 99L1573 98L1600 97" transform="translate(0 9)" opacity="0.40"/><path d="M0 93L27 93L53 94L80 95L107 96L133 97L160 99L187 100L213 102L240 102L267 102L293 101L320 98L347 96L373 94L400 92L427 92L453 92L480 94L507 96L533 98L560 99L587 100L613 100L640 99L667 97L693 94L720 92L747 90L773 89L800 88L827 88L853 87L880 87L907 85L933 83L960 81L987 79L1013 78L1040 77L1067 78L1093 80L1120 83L1147 87L1173 90L1200 94L1227 96L1253 97L1280 98L1307 97L1333 97L1360 96L1387 95L1413 96L1440 96L1467 97L1493 98L1520 99L1547 99L1573 98L1600 97" transform="translate(0 18)" opacity="0.30"/></g></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gDeer" gradientUnits="userSpaceOnUse" x1="0" y1="-8" x2="0" y2="104"><stop offset="0" stop-color="#0C4426"/><stop offset=".7" stop-color="#135A31"/><stop offset="1" stop-color="#1D7340"/></linearGradient><linearGradient id="gTiger" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="82"><stop offset="0" stop-color="#1F7A47"/><stop offset=".7" stop-color="#2F9A5F"/><stop offset="1" stop-color="#46B47A"/></linearGradient><linearGradient id="gEle" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="122"><stop offset="0" stop-color="#0C4426"/><stop offset=".7" stop-color="#135A31"/><stop offset="1" stop-color="#1D7340"/></linearGradient><linearGradient id="gTapir" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="80"><stop offset="0" stop-color="#0C4426"/><stop offset=".7" stop-color="#135A31"/><stop offset="1" stop-color="#1D7340"/></linearGradient><linearGradient id="gOrang" gradientUnits="userSpaceOnUse" x1="0" y1="-45" x2="0" y2="110"><stop offset="0" stop-color="#0C4426"/><stop offset=".7" stop-color="#135A31"/><stop offset="1" stop-color="#1D7340"/></linearGradient><linearGradient id="gHorn" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="92"><stop offset="0" stop-color="#1F7A47"/><stop offset=".7" stop-color="#2F9A5F"/><stop offset="1" stop-color="#46B47A"/></linearGradient></defs></svg>
+<main id="scene">
+<div class="scanner">
+
+<div class="disc">
+<video id="video" playsinline muted autoplay></video>
+<svg class="silhouette" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="200" cy="170" r="78" fill="#14532D"/><path d="M40 420c0-90 70-140 160-140s160 50 160 140z" fill="#14532D"/></svg>
+<div class="scanpct" aria-hidden="true"><span id="scanPct">0</span><small>%</small></div>
+</div>
+
+<div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+
+<div class="denied">
+<h2>Camera unavailable</h2>
+<p id="deniedNote"></p>
+<div class="row">
+<button class="btn solid" id="retry">Try again</button>
+<button class="btn" id="demoBtn">Run demo</button>
+</div>
+</div>
+
+<button id="tap" aria-label="Start scan"></button>
+<button id="startBtn" type="button">START</button>
+<div id="enableHint">Tap the circle to turn on the camera</div>
+</div>
+</main>
+
+<section id="energy" class="layer" aria-hidden="true"></section>
+
+<section id="reveal" class="layer">
+<div class="center">
+<img class="logo" src="logo.png?v=3" alt="LCDA">
+<div class="rise" style="display:flex;flex-direction:column;align-items:center;gap:8px;animation-delay:1.2s" data-g8>
+<h1 class="title">Launching Mobile LCDA</h1>
+<div class="note" id="launchNote">Preparing your experience…</div>
+</div>
+<div class="bar rise" style="animation-delay:1.4s">
+<div class="track"><div class="fillbar" id="launchFill"></div></div>
+<div class="pct"><span id="launchPct">0</span>%</div>
+</div>
+</div>
+</section>
+
+<button id="fs" aria-label="Full screen" title="Full screen">
+<svg class="ico-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+<svg class="ico-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+</button>
+
+</div>
+
+<script>(function(){var d=document.createElement("div");d.style.cssText="display:flex;flex-direction:column;gap:1px;position:absolute;visibility:hidden";d.appendChild(document.createElement("i"));d.appendChild(document.createElement("i"));document.documentElement.appendChild(d);var ok=d.scrollHeight===1;document.documentElement.removeChild(d);if(!ok)document.documentElement.className+=" nogap";if(!Promise.prototype.finally)Promise.prototype.finally=function(f){return this.then(function(v){return Promise.resolve(f()).then(function(){return v})},function(e){return Promise.resolve(f()).then(function(){throw e})})};})();</script>
+<script src="vendor/face-api.compat.js"></script>
+<script src="vendor/model-embedded.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---- settings you can tune ---- */
+  /* Sound timing in ms. scan / scanning count from the moment the scan starts; confirm / complete / ident count from the moment the scan is granted.
+     Use sound-timeline.html to set these visually, or add e.g. ?snd=complete:650,ident:1500 to the address to try values. */
+  var SND = { scan: 0, scanning: 0, confirm: 0, complete: 650, ident: 1500 };
+  (function () { var m = location.search.match(/[?&]snd=([^&]+)/); if (m) m[1].split(',').forEach(function (kv) { var a = kv.split(':'); if (a[0] in SND && !isNaN(+a[1])) SND[a[0]] = Math.max(0, +a[1]); }); })();
+  var CFG = {
+    holdMs: 300,        // a face must be present this long before the scan starts
+    energyMs: 5000,     // how long the "after" video plays before the launch title and bar appear (its burst lasts about 5 s)
+    launchMs: 2800,     // how long the "Launching Mobile LCDA" percentage bar takes to fill (was about 5600)
+    scanMs: 2500,       // scan duration (only advances while a face is present)
+    presentMs: 900,     // a face counts as present for this long after it was last seen
+    resetMs: 3000,      // go back to the start if no face is seen for this long mid-scan
+    detectEveryMs: 100, // how often to look for a face
+    minFace: 0.12,      // face size limits, as a share of the circle (very forgiving)
+    maxFace: 1.4,
+    maxYaw: 0.2,        // how far the head may turn sideways and still be scanned (0 = dead straight; roughly 0.2 = 25 degrees). Lower = stricter. Tune on site with ?debug and ?yaw=0.15
+    // --- walk-up (kiosk) mode ---
+    watchEveryMs: 250,  // how often to look for someone approaching while waiting
+    approachFace: 0.15, // someone counts as "approaching" once their face is this big (share of the camera's short side); raise it so they must step closer
+    approachMs: 450,    // ...and stays that way for this long
+    stillMs: 0,         // 0 = start as soon as a face is there. Set e.g. 800 to make the front face hold still that long before the scan starts
+    stillMove: 0.2,     // "still" = it moves less than this many face-widths and its size changes less than this share (raise it to be more forgiving; ?still=0.5)
+    walkAwayMs: 6000,   // go back to waiting if nobody is in the circle for this long
+    greetAgainMs: 12000,// the welcome line is said once per person; it is said again only after nobody has been seen for this long
+    clearMs: 1500       // after a launch, the camera must see nobody for this long before it will start again
+  };
+  // walk-up mode is the default. Add ?tap to the address to go back to tap-the-circle.
+  var AUTO = !/[?&]tap\b/.test(location.search), BTN = !/[?&]auto\b/.test(location.search), HOLD = BTN;   // ?button: the camera still starts by itself but nothing starts until START is pressed
+  if (BTN) document.documentElement.className += ' btn';
+  var DEBUG = /[?&]debug\b/.test(location.search), ym = location.search.match(/[?&]yaw=([0-9.]+)/);
+  (function () { var m = location.search.match(/[?&]still=([0-9.]+)/); if (m) CFG.stillMove = +m[1]; })();   // ?debug shows the live head-turn value; ?yaw=0.12 changes the limit
+  if (ym) CFG.maxYaw = +ym[1];
+
+
+  var $ = function (id) { return document.getElementById(id); };
+  var scanner = document.querySelector('.scanner'), app = $('app'), video = $('video');
+  var timers = {};
+  var stage = 'idle', demo = false, stream = null;
+  var progress = 0;
+  var stillRef = null, lite = /[?&]lite\b/.test(location.search), detN = 0, focusBox = null, greeted = false, faceSeenAt = 0, detMs = 0, lmOK = false, canRestart = false, watchSince = 0, needClear = false, clearSince = 0, faceOK = false, okSince = 0, lostSince = 0, lastSeen = 0, hereSince = 0, manual = false, detecting = false, modelPromise = null, detectOpts = null;
+
+  /* ---------- helpers ---------- */
+  function rnd(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  var OLDSCENE = /[?&]scene\b/.test(location.search), RIBBONS = OLDSCENE || /[?&]ribbons\b/.test(location.search);
+  if (OLDSCENE) document.documentElement.className += ' oldscene';
+  var Vid = (function () {
+    var L = $('vLoop'), S = $('vScan'), A = $('vAfter'), park = 0;
+    function audible() { return typeof Voice !== 'undefined' && Voice && Voice.audible && Voice.audible(); }
+    function go(v, t) {
+      try { if (t != null) v.currentTime = t; } catch (e) {}
+      v.muted = !audible(); try { v.volume = Voice.vol(); } catch (e) {}
+      try { var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; try { v.play(); } catch (e) {} }); } catch (e) {}      // if the browser refuses sound, play silently rather than freeze the picture
+    }
+    window.__vidRefresh = function () { [L, S, A].forEach(function (v) { v.muted = !audible(); try { v.volume = Voice.vol(); } catch (e) {} if (!v.paused && v.muted === false) { try { v.play(); } catch (e) {} } }); };
+    function rest(v) { try { v.pause(); v.currentTime = 0; } catch (e) {} }
+    return {
+      stage: function (st) {
+        clearTimeout(park);
+        if (st === 'idle' || st === 'starting' || st === 'position' || st === 'denied') { go(L); park = setTimeout(function () { rest(S); rest(A); }, 900); }
+        else if (st === 'scanning') { go(S, 0); park = setTimeout(function () { L.pause(); }, 900); }
+        else if (st === 'energy') { go(A, 0); park = setTimeout(function () { L.pause(); S.pause(); }, 900); }
+      }
+    };
+  })();
+  Vid.stage('idle');
+  function setStage(s) { var prev = stage; stage = s; app.setAttribute('data-stage', s); if (s !== prev) Vid.stage(s); if (window.__rep) window.__rep(); }
+  function clearT(k) { if (timers[k]) { clearInterval(timers[k]); clearTimeout(timers[k]); timers[k] = null; } }
+  function clearAll() { Object.keys(timers).forEach(clearT); }
+  function el(tag, cls, style, ns) {
+    var e = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+    if (cls) e.setAttribute('class', cls);
+    if (style) e.setAttribute('style', style);
+    return e;
+  }
+
+  /* ---------- scenery ---------- */
+  function f1(n) { return n.toFixed(1); }
+  function circ(cx, cy, r) { return 'M' + f1(cx - r) + ' ' + f1(cy) + 'a' + f1(r) + ' ' + f1(r) + ' 0 1 0 ' + f1(2 * r) + ' 0a' + f1(r) + ' ' + f1(r) + ' 0 1 0 ' + f1(-2 * r) + ' 0Z'; }
+  function ell(cx, cy, rx, ry) { return 'M' + f1(cx - rx) + ' ' + f1(cy) + 'a' + f1(rx) + ' ' + f1(ry) + ' 0 1 0 ' + f1(2 * rx) + ' 0a' + f1(rx) + ' ' + f1(ry) + ' 0 1 0 ' + f1(-2 * rx) + ' 0Z'; }
+  function setD(id, d) { var e = document.getElementById(id); if (e) e.setAttribute('d', d); }
+
+  // rainforest: layered silhouettes, distant hills -> far trees -> mid trees -> near trees, with a few palms and lianas
+  (function rainforest() {
+    var i, j, x, d;
+    function ridge(seed, base, amp) {
+      var d = 'M-20 300V' + f1(base), x;
+      for (x = -20; x <= 1620; x += 12) d += 'L' + x + ' ' + f1(base - amp * (.5 + .28 * Math.sin(x / 150 + seed) + .22 * Math.sin(x / 47 + seed * 2.3)));
+      return d + 'V300Z';
+    }
+    setD('rfH1', ridge(1.3, 205, 62)); setD('rfH2', ridge(4.1, 218, 44));
+    function trunk(x, base, top, w, lean) {
+      var fl = w * 2.4;
+      return 'M' + f1(x - fl) + ' ' + f1(base) + 'L' + f1(x - w) + ' ' + f1(base - 14) + 'L' + f1(x + lean - w * .55) + ' ' + f1(top) + 'L' + f1(x + lean + w * .55) + ' ' + f1(top) + 'L' + f1(x + w) + ' ' + f1(base - 14) + 'L' + f1(x + fl) + ' ' + f1(base) + 'Z';
+    }
+    function umbrella(x, top, s, sd) {
+      var d = '', nc = 4 + Math.floor(rnd(sd) * 3), k;
+      for (k = 0; k < nc; k++) d += ell(x + (k - (nc - 1) / 2) * 17 * s, top + Math.abs(k - (nc - 1) / 2) * 2.5 * s + rnd(sd + k + 3) * 4 * s, (18 + rnd(sd + k + 9) * 11) * s, (7 + rnd(sd + k + 15) * 5) * s);
+      d += ell(x + (rnd(sd + 4) - .5) * 10 * s, top - 7 * s, 17 * s, 8 * s);
+      var side = rnd(sd + 7) > .5 ? 1 : -1;                                   // lower side branch with its own small crown
+      d += ell(x + side * 34 * s, top + 17 * s, 13 * s, 6 * s);
+      d += 'M' + f1(x) + ' ' + f1(top + 24 * s) + 'L' + f1(x + side * 34 * s) + ' ' + f1(top + 18 * s) + 'L' + f1(x + side * 34 * s) + ' ' + f1(top + 20.5 * s) + 'L' + f1(x) + ' ' + f1(top + 27 * s) + 'Z';
+      return d;
+    }
+    function dome(x, top, s, sd) {
+      var r = (15 + rnd(sd) * 8) * s;
+      return circ(x, top + r * .4, r) + circ(x - r * .85, top + r * .9, r * .72) + circ(x + r * .85, top + r * .85, r * .76) + circ(x + (rnd(sd + 2) - .5) * r, top - r * .2, r * .62);
+    }
+    function palm(x, base, top, s, sd, w) {
+      var lean = (rnd(sd) - .5) * 20, tx = x + lean, d = trunk(x, base, top, w, lean), k;
+      for (k = 0; k < 8; k++) {
+        var an = (-170 + k * 20) * Math.PI / 180, ln = (22 + rnd(sd + k) * 12) * s;
+        var ex = tx + Math.cos(an) * ln, ey = top + Math.sin(an) * ln * .5 + Math.abs(Math.cos(an)) * 9 * s;
+        var mx = (tx + ex) / 2, my = top + Math.sin(an) * ln * .7 - 3 * s, px = 2.4 * s;
+        d += 'M' + f1(tx) + ' ' + f1(top) + 'Q' + f1(mx) + ' ' + f1(my - px) + ' ' + f1(ex) + ' ' + f1(ey) + 'Q' + f1(mx) + ' ' + f1(my + px) + ' ' + f1(tx) + ' ' + f1(top) + 'Z';
+      }
+      return d;
+    }
+    // one layer of trees: n trees on a baseline, plus a dense canopy mass along the base
+    function layer(id, n, seed, base, hMin, hSpan, s, palmP, emerg, vineId) {
+      var d = 'M-20 300V' + base, vn = '', i, j, x;
+      for (x = -20; x < 1640; x += 26) d += circ(x, base + rnd(seed + x) * 8, 18 * s + rnd(seed + x + 1) * 16 * s);
+      d += 'L1620 ' + base + 'V300Z';
+      for (i = 0; i < n; i++) {
+        x = (i + 0.5) * (1600 / n) + (rnd(seed + i * 13) - 0.5) * (1600 / n) * 1.1;
+        var h = hMin + rnd(seed + i * 7 + 1) * hSpan;
+        if (rnd(seed + i * 5 + 2) < emerg) h += 36;
+        var top = base - h, w = (1.4 + rnd(seed + i + 9) * 2.4) * s, r = rnd(seed + i * 3 + 4), sd = seed + i * 40;
+        if (r < palmP) { d += palm(x, base, top + 14 * s, s, sd, w * .8); continue; }
+        d += trunk(x, base, top + 8 * s, w, (rnd(sd + 3) - .5) * 8);
+        d += r < .62 ? umbrella(x, top, s, sd) : dome(x, top, s * 1.1, sd);
+        if (vineId && rnd(seed + i * 9) > .35) {
+          for (j = 0; j < 1 + Math.floor(rnd(seed + i * 4) * 3); j++) {
+            var vx = x + (j - 1) * 14 + (rnd(sd + j) - .5) * 10, vy = top + 8 * s + rnd(sd + j + 5) * 6, ln = 22 + rnd(sd + j + 8) * 70, sw = (rnd(sd + j + 6) - .5) * 14;
+            vn += 'M' + f1(vx) + ' ' + f1(vy) + 'C' + f1(vx + sw) + ' ' + f1(vy + ln * .35) + ' ' + f1(vx - sw) + ' ' + f1(vy + ln * .7) + ' ' + f1(vx + sw * .5) + ' ' + f1(vy + ln);
+          }
+        }
+      }
+      setD(id, d); if (vineId) setD(vineId, vn);
+    }
+    layer('rfL1', 38, 1100, 222, 34, 40, .52, .06, .12, null);
+    layer('rfL2', 26, 2200, 244, 56, 56, .8, .14, .2, null);
+    layer('rfL3', 15, 3300, 276, 96, 44, 1.05, .1, .08, 'rfV');
+    // big-leaf understorey: banana / ginger / ferns fanning from the ground
+    function leaves(count, minL, maxL, seed, base) {
+      var out = '';
+      for (var c = 0; c < count; c++) {
+        var cx = (c + 0.5) * (1600 / count) + (rnd(seed + c) - 0.5) * 50, bY = base + (rnd(seed + c * 3) - 0.5) * 14;
+        for (var k = 0; k < 7; k++) {
+          var th = (-68 + k * (136 / 6) + (rnd(seed + c * 11 + k) - 0.5) * 16) * Math.PI / 180, L = minL + rnd(seed + c * 7 + k) * (maxL - minL);
+          var tipx = cx + Math.sin(th) * L, tipy = bY - Math.cos(th) * L * .85, mx = (cx + tipx) / 2, my = (bY + tipy) / 2;
+          var px = Math.cos(th) * (9 + rnd(seed + k) * 6), py = Math.sin(th) * (9 + rnd(seed + k) * 6);
+          out += 'M' + f1(cx) + ' ' + f1(bY) + 'Q' + f1(mx + px) + ' ' + f1(my + py) + ' ' + f1(tipx) + ' ' + f1(tipy) + 'Q' + f1(mx - px) + ' ' + f1(my - py) + ' ' + f1(cx) + ' ' + f1(bY) + 'Z';
+        }
+      }
+      return out;
+    }
+    setD('rfF2', leaves(11, 26, 56, 401, 262));
+    setD('rfF', leaves(14, 40, 100, 801, 304));
+  })();
+
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var BLOB = 'M100 0C112 38 76 92 22 104C-34 116 -96 84 -102 24C-108 -40 -62 -94 -2 -102C58 -108 92 -52 100 0Z';
+  function contours(g, sets) {
+    sets.forEach(function (c) {
+      var p = el('path', null, null, SVGNS);
+      p.setAttribute('d', BLOB);
+      p.setAttribute('vector-effect', 'non-scaling-stroke');
+      p.setAttribute('transform', 'translate(' + c[0] + ' ' + c[1] + ') scale(' + c[2] + ') rotate(' + c[3] + ')');
+      g.appendChild(p);
+    });
+  }
+  contours($('contours'), [
+    [1290, 300, .45, 10], [1290, 300, .8, 18], [1290, 300, 1.15, 26], [1290, 300, 1.55, 34], [1290, 300, 2, 42], [1290, 300, 2.5, 50],
+    [230, 640, .5, -12], [230, 640, .9, -4], [230, 640, 1.3, 4], [230, 640, 1.75, 12], [230, 640, 2.25, 20]
+  ]);
+  /* ---------- silk ribbons (canvas) ---------- */
+  var Ribbons = (function () {
+    var cv = $('ribbons'), cx = cv.getContext('2d'), W = 0, H = 0, raf = 0, t0 = 0, mode = 'ambient', ph0 = 0, last = 0, warpLift = 0, warpTilt = 0;
+    var PAL = ['#14532D', '#166534', '#15803D', '#16A34A', '#22C55E', '#4ADE80', '#86EFAC', '#065F46', '#A3E635', '#BEF264', '#0F766E'];
+    function hex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+    var R = [], N = 21, i, YG = ['#A3E635', '#BEF264', '#D9F99D', '#C5E063', '#B5D930', '#E4F07A'], AMB = { 0: 1, 2: 1, 3: 1, 5: 1, 9: 1, 15: 1, 16: 1, 18: 1 };
+    for (i = 0; i < N; i++) {
+      var thin = i >= 10 && i < 15, yg = i >= 15;
+      R.push({
+        col: hex(yg ? YG[i - 15] : PAL[(i * 3 + (thin ? 8 : 0)) % PAL.length]), w: thin ? .02 + rnd(i + 5) * .02 : yg ? (i > 18 ? .035 : .11 + rnd(i + 9) * .1) : .1 + rnd(i + 9) * .13, amb: !!AMB[i],
+        a: .34 + (i % 3) * .14, b: .34 + ((i + 1) % 3) * .14, c: .34 + ((i + 2) % 3) * .14,
+        ph: i * 1.13, tw: .12 + rnd(i + 21) * .3, A: .85 + rnd(i + 31) * .5, B: .55 + rnd(i + 41) * .4, C: .45 + rnd(i + 51) * .35,
+        sp: (.35 + rnd(i + 61) * .4) * (i % 2 ? 1 : -1), thin: thin || (yg && i > 18)
+      });
+    }
+    var sparks = [];
+    for (i = 0; i < 44; i++) sparks.push({ x: rnd(i + 3), y: rnd(i + 90), r: .6 + rnd(i + 12) * 1.8, v: .02 + rnd(i + 4) * .05, p: rnd(i + 77) * 6.28 });
+    var L = [-.4, -.6, -.7], ll = Math.sqrt(.16 + .36 + .49); L = [L[0] / ll, L[1] / ll, L[2] / ll];
+
+    function resize() {
+      var d = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+      cx.setTransform(d, 0, 0, d, 0, 0);
+    }
+    function ease(x) { return x < 0 ? 0 : x > 1 ? 1 : 1 - Math.pow(1 - x, 3); }
+    function eio(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+    function ctr(r, s, t, S) {
+      var q = r.sp * t + r.ph, asp = Math.min(2.2, Math.max(.9, W / H));
+      return [
+        r.A * asp * .8 * Math.cos(6.283 * r.a * s + q) * S,
+        r.B * Math.sin(6.283 * r.b * s + q * 1.3) * S,
+        r.C * Math.sin(6.283 * r.c * s + q * .6) * S
+      ];
+    }
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function norm(a) { var m = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / m, a[1] / m, a[2] / m]; }
+
+    function draw(t, S, ysc, oy, alpha, spin, M, maxR) {
+      var unit = H * .5, D = 3.2, quads = [], k, p;
+      cx.clearRect(0, 0, W, H);
+      // dust
+      cx.fillStyle = '#fff';
+      for (k = 0; k < sparks.length; k++) {
+        var sp = sparks[k];
+        cx.globalAlpha = (.35 + .5 * Math.sin(t * 2 + sp.p));
+        cx.beginPath(); cx.arc(sp.x * W, ((sp.y - t * sp.v) % 1 + 1) % 1 * H, sp.r, 0, 6.283); cx.fill();
+      }
+      cx.globalAlpha = 1;
+      for (var ri = 0; ri < R.length; ri++) {
+        var r = R[ri], pts = [], tg = [];
+        if (maxR && !r.amb) continue;
+        for (k = 0; k <= M; k++) pts.push(ctr(r, k / M, t * spin, S));
+        for (k = 0; k <= M; k++) {
+          var a = pts[Math.max(0, k - 1)], b = pts[Math.min(M, k + 1)];
+          tg.push(norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]));
+        }
+        var sides = [], nrm = [], Uc = norm(cross(tg[0], [0, 1, .15]));
+        for (k = 0; k <= M; k++) {
+          var T = tg[k], dp = Uc[0] * T[0] + Uc[1] * T[1] + Uc[2] * T[2];
+          var U = norm([Uc[0] - T[0] * dp, Uc[1] - T[1] * dp, Uc[2] - T[2] * dp]); Uc = U;
+          var V = cross(T, U), th = r.tw * 6.283 * (k / M) + t * spin * .9 + r.ph;
+          var cs = Math.cos(th), sn = Math.sin(th);
+          sides.push([U[0] * cs + V[0] * sn, U[1] * cs + V[1] * sn, U[2] * cs + V[2] * sn]);
+          nrm.push([-U[0] * sn + V[0] * cs, -U[1] * sn + V[1] * cs, -U[2] * sn + V[2] * cs]);
+        }
+        var P = function (c, sd, hw) {
+          var x = c[0] + sd[0] * hw, y = c[1] + sd[1] * hw, z = c[2] + sd[2] * hw, f = D / (D + z);
+          var sx = W / 2 + x * unit * f, sy = H / 2 + oy * H + y * unit * f * ysc, nx = (sx - W / 2) / (W / 2);
+          sy -= H * (warpLift * nx * nx + warpTilt * nx);
+          return [sx, sy, z];
+        };
+        for (k = 0; k < M; k++) {
+          var e = (k + .5) / M, hw = r.w * S * Math.pow(Math.sin(Math.PI * e), .8) * .5;
+          if (hw < .002) continue;
+          var p0 = P(pts[k], sides[k], -hw), p1 = P(pts[k], sides[k], hw), p2 = P(pts[k + 1], sides[k + 1], hw), p3 = P(pts[k + 1], sides[k + 1], -hw);
+          var n = nrm[k], dd = Math.abs(n[0] * L[0] + n[1] * L[1] + n[2] * L[2]), spc = Math.pow(dd, 14) * .7;
+          var m = (r.thin ? .8 : .5) + (r.thin ? .3 : .6) * dd, sh = n[2] > 0 ? 1 : .86;
+          var cr = Math.min(255, r.col[0] * m * sh + spc * 120), cg = Math.min(255, r.col[1] * m * sh + spc * 120), cb = Math.min(255, r.col[2] * m * sh + spc * 110);
+          quads.push({ z: (p0[2] + p2[2]) / 2, p: [p0, p1, p2, p3], c: 'rgb(' + (cr | 0) + ',' + (cg | 0) + ',' + (cb | 0) + ')' });
+        }
+      }
+      quads.sort(function (a, b) { return b.z - a.z; });
+      cx.globalAlpha = 1; cv.style.opacity = alpha; cx.lineWidth = .8; cx.lineJoin = 'round';
+      for (k = 0; k < quads.length; k++) {
+        var q = quads[k]; p = q.p;
+        cx.fillStyle = q.c; cx.strokeStyle = q.c;
+        cx.beginPath(); cx.moveTo(p[0][0], p[0][1]); cx.lineTo(p[1][0], p[1][1]); cx.lineTo(p[2][0], p[2][1]); cx.lineTo(p[3][0], p[3][1]); cx.closePath();
+        cx.fill(); cx.stroke();
+      }
+      cx.globalAlpha = 1;
+    }
+    function bloom(a, rad) {
+      if (a <= 0) return;
+      var g = cx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, rad);
+      g.addColorStop(0, 'rgba(255,255,255,' + a + ')'); g.addColorStop(.5, 'rgba(240,253,244,' + a * .7 + ')'); g.addColorStop(1, 'rgba(240,253,244,0)');
+      cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    }
+    function frame(now) {
+      var el = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000), S, ysc = 1, oy = 0, al = 1, spin = 1, bl = 0;
+      last = now;
+      warpLift = warpTilt = 0;
+      if (mode === 'ambient') {
+        S = 1.1; ysc = .85; al = .3 * Math.min(1, el / 1); spin = .5;
+        ph0 += dt * spin; draw(ph0, S, ysc, 0, al, 1, 90, 7);
+      } else if (mode === 'energy') {
+        var e = el / 3.6, g = eio((e - .62) / .38), k = ease(el / .8);
+        S = (1.1 - .1 * ease(e / .65)) * (1 - .86 * g);
+        ysc = .85 + .15 * ease(el / 1.3); al = .3 + .7 * ease(el / .9); spin = 1 + 1.6 * g; bl = eio((e - .7) / .3);
+        ph0 += dt * spin; draw(ph0, S, ysc, 0, al, 1, 130); bloom(bl, Math.max(W, H) * (.3 + .5 * bl));
+      } else {
+        var b = ease(el / 2.1);
+        S = .14 + (1.18 - .14) * b; ysc = 1 - .5 * b; oy = .34 * b; warpLift = .3 * b; warpTilt = .1 * b; al = .35 + .65 * (1 - b) + .1 * b;
+        ph0 += dt; draw(ph0, S, ysc, oy, Math.min(1, al), 1, 130);
+        bloom(1 - eio(el / 1.3), Math.max(W, H) * .8);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    return {
+      start: function (m) { if (!RIBBONS) return; mode = m; t0 = last = performance.now(); resize(); if (!raf) raf = requestAnimationFrame(frame); },
+      resize: resize,
+      stop: function () { if (raf) cancelAnimationFrame(raf); raf = 0; }
+    };
+  })();
+  window.addEventListener('resize', function () { Ribbons.resize(); });
+  Ribbons.start('ambient');
+
+  (function fireflies() {
+    var box = $('fireflies');
+    for (var i = 0; i < 16; i++) {
+      var s = 4 + rnd(i + 80) * 4;
+      box.appendChild(el('div', 'firefly',
+        'left:' + (rnd(i + 5) * 96 + 2).toFixed(1) + '%;bottom:' + (rnd(i + 45) * 40).toFixed(1) + '%;width:' + s.toFixed(0) + 'px;height:' + s.toFixed(0) + 'px;' +
+        'animation-duration:' + (7 + rnd(i + 125) * 6).toFixed(2) + 's;animation-delay:' + (rnd(i + 165) * 8).toFixed(2) + 's'));
+    }
+  })();
+
+  function leaves(box, n, mode) {
+    box.innerHTML = '';
+    var colors = mode === 'rise' ? ['#22C55E', '#4ADE80', '#86EFAC', '#BEF264'] : ['#16A34A', '#22C55E', '#86EFAC', '#14532D', '#BEF264'];
+    for (var i = 0; i < n; i++) {
+      var size = mode === 'rise' ? 16 + rnd(i + 80) * 18 : 12 + rnd(i + 7) * 14;
+      var st = 'width:' + size.toFixed(0) + 'px;height:' + (size * 0.9).toFixed(0) + 'px;background:' + colors[i % colors.length] + ';';
+      if (mode === 'rise') {
+        st += 'left:' + (rnd(i + 21) * 96 + 2).toFixed(1) + '%;bottom:' + (rnd(i + 61) * 10).toFixed(1) + '%;animation:dcRiseLeaf ' +
+              (2.2 + rnd(i + 141) * 1).toFixed(2) + 's ' + (rnd(i + 181) * 1.4).toFixed(2) + 's ease-out both';
+      } else {
+        st += 'top:0;left:' + (rnd(i) * 100).toFixed(1) + '%;opacity:1;animation:dcFall ' +
+              (3 + rnd(i + 99) * 2.4).toFixed(2) + 's ' + (rnd(i + 50) * 1.8).toFixed(2) + 's ease-in both';
+      }
+      box.appendChild(el('div', 'leaf', st));
+    }
+  }
+
+  /* ---------- face detection ---------- */
+  // Loads a model from vendor/model over http(s); when that is not possible (page opened straight from a drive / offline package) it uses the copy embedded in vendor/model-embedded.js
+  async function loadNet(net, key) {
+    var files = { tiny: 'vendor/model', lm: 'vendor/model' };
+    if (location.protocol !== 'file:') { try { await net.loadFromUri(files[key]); return; } catch (e) { if (!window.__FA_MODELS) throw e; } }
+    var m = window.__FA_MODELS && window.__FA_MODELS[key];
+    if (!m) throw new Error('model missing');
+    var bin = atob(m.b64), buf = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    net.loadFromWeightMap(faceapi.tf.io.decodeWeights(buf.buffer, m.specs));
+  }
+  function ensureModel() {
+    if (modelPromise) return modelPromise;
+    modelPromise = (async function () {
+      if (!window.faceapi) throw new Error('detector missing');
+      try { await faceapi.tf.setBackend('webgl'); } catch (e) {}
+      await faceapi.tf.ready();
+      await loadNet(faceapi.nets.tinyFaceDetector, 'tiny');
+      if (/[?&]turn\b/.test(location.search)) { try { await loadNet(faceapi.nets.faceLandmark68TinyNet, 'lm'); lmOK = true; } catch (e) { lmOK = false; } }   // head-turn check is off (any face counts); add ?turn to the address to switch it back on
+      detectOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.35 });
+    })();
+    modelPromise.catch(function () { modelPromise = null; });
+    return modelPromise;
+  }
+
+  // Forgiving test: a face is "here" if its centre is anywhere inside the circle and it is not tiny.
+  function inFrame(box) {
+    if (!box) return false;
+    var vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh) return false;
+    var side = Math.min(vw, vh), sx = (vw - side) / 2, sy = (vh - side) / 2;
+    var cx = (box.x + box.width / 2 - sx) / side, cy = (box.y + box.height / 2 - sy) / side;
+    var size = Math.max(box.width, box.height) / side;
+    return Math.hypot(cx - 0.5, cy - 0.5) <= 0.5 && size >= CFG.minFace && size <= CFG.maxFace;
+  }
+  function present(now) { return manual || (now - lastSeen) < CFG.presentMs; }
+
+  async function detectOnce() {
+    if (detecting || !detectOpts || !video.videoWidth) return;
+    if (stage !== 'position' && stage !== 'countdown' && stage !== 'scanning') return;
+    detecting = true;
+    try {
+      var t0 = performance.now(), req = faceapi.detectAllFaces(video, detectOpts);
+      var all = lmOK ? await req.withFaceLandmarks(true) : await req;
+      detMs = detMs ? detMs * 0.7 + (performance.now() - t0) * 0.3 : performance.now() - t0;
+      if (!lite && ++detN > 12 && detMs > 380) { lite = true; try { detectOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.35 }); } catch (e) {} if (detMs > 700) lmOK = false; }   // slow TV chip: smaller detector, then drop head-turn check
+      all = all.map(function (r) { return { box: r.detection ? r.detection.box : r.box, landmarks: r.landmarks, detection: r.detection || r }; });
+      var faces = all.filter(function (r) { return inFrame(r.box); })
+        .sort(function (a, b) { return b.box.width * b.box.height - a.box.width * a.box.height; });
+      // several people can stand in the scanner: only the one at the front (the largest face) is followed, everyone behind is ignored,
+      // so it does not matter if they move or turn their heads. Once someone is being followed, stay with them unless someone clearly bigger steps in front.
+      var lead = faces[0];
+      if (lead && focusBox && faces.length > 1) {
+        var la = lead.box.width * lead.box.height, bd = 1e9, best = null;
+        faces.forEach(function (f) {
+          if (f.box.width * f.box.height < 0.7 * la) return;
+          var d = Math.hypot(f.box.x + f.box.width / 2 - (focusBox.x + focusBox.width / 2), f.box.y + f.box.height / 2 - (focusBox.y + focusBox.height / 2));
+          if (d < bd) { bd = d; best = f; }
+        });
+        if (best && bd < focusBox.width * 0.8) lead = best;
+      }
+      focusBox = lead ? lead.box : null;
+      onFace(!!lead && facingCamera(lead), Date.now());
+    } catch (e) {
+      onFace(false, Date.now());
+    } finally {
+      detecting = false;
+    }
+  }
+
+  // is the head turned towards the camera? Uses the nose tip against the middle of the jaw (the jaw width stays steady when the head turns)
+  var yawHist = [];
+  function facingCamera(r) {
+    if (!lmOK || !r || !r.landmarks) return true;
+    var p = r.landmarks.positions, w = p[16].x - p[0].x;
+    if (!(w > 0)) return false;
+    var jaw = (p[30].x - (p[0].x + p[16].x) / 2) / w;                          // nose against the middle of the jaw
+    var ew = p[45].x - p[36].x, eye = ew > 0 ? (p[30].x - p[36].x) / ew - 0.5 : jaw;   // nose against the middle of the eyes
+    var yaw = (jaw + 2 * eye) / 2;
+    yawHist.push(yaw); if (yawHist.length > 5) yawHist.shift();
+    yaw = yawHist.slice().sort(function (a, b) { return a - b; })[yawHist.length >> 1];       // middle of the last few readings, so one noisy frame does not decide
+    window.__yaw = yaw; (window.__yaws = window.__yaws || []).push(+yaw.toFixed(3));
+    if (DEBUG) { var d = $('dbg') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'dbg', style: 'position:fixed;left:8px;bottom:8px;z-index:99;font:14px monospace;color:#064e3b;background:#fffc;padding:4px 8px;border-radius:6px' })); d.textContent = 'turn ' + yaw.toFixed(2) + (Math.abs(yaw) <= CFG.maxYaw ? '  facing' : '  turned away') + '  (limit ' + CFG.maxYaw + ')'; }
+    return Math.abs(yaw) <= CFG.maxYaw;
+  }
+
+  // once a scan has started it runs to the end even if the face leaves the circle; add ?pause to the address to make it wait for the face again
+  var PAUSE_ON_LOSS = /[?&]pause\b/.test(location.search);
+  function onFace(ok, now) {
+    faceOK = ok;
+    if (ok) { faceSeenAt = now; lastSeen = now; lostSince = 0; if (!okSince) okSince = now; }
+    else { okSince = 0; if (!lostSince) lostSince = now; }
+    var here = present(now);
+    if (here) { if (!hereSince) hereSince = now; } else hereSince = 0;
+    scanner.classList.toggle('has', here);
+    scanner.classList.toggle('paused', PAUSE_ON_LOSS && stage === 'scanning' && !here);
+
+    if (stage === 'position' && here && now - hereSince >= CFG.holdMs && Voice.greetDone()) beginScan();
+    else if (PAUSE_ON_LOSS && stage === 'scanning' && !here && lostSince && now - lostSince >= CFG.resetMs) beginPosition();
+    else if (AUTO && stage === 'position' && !here && lostSince && now - lostSince >= CFG.walkAwayMs) { clearT('detect'); scanner.classList.remove('has', 'paused'); setStage('idle'); enterWatch(false); }
+  }
+
+  /* ---------- camera ---------- */
+  async function ensureStream() {
+    if (stream && stream.getTracks().some(function (t) { return t.readyState === 'live'; })) {
+      if (video.srcObject !== stream) video.srcObject = stream;
+    } else {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no camera api');
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }); }
+      catch (e1) {
+        if (e1 && (e1.name === 'NotAllowedError' || e1.name === 'SecurityError')) throw e1;
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }); }   // TV browsers / plain USB webcams
+        catch (e2) { stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+      }
+      video.srcObject = stream;
+    }
+    video.muted = true; video.setAttribute('playsinline', '');
+    try { await video.play(); } catch (e) {}
+  }
+  function stopStream() {
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); }
+    stream = null; video.srcObject = null;
+  }
+
+  /* ---------- voice lines (audio/approach.mp3, audio/scan.mp3, audio/complete.mp3, audio/scanning.mp3 = scan sound effect, audio/confirm.mp3 = chime when the scan completes, audio/ident.mp3 = logo sting when the ribbons sweep in) ----------
+     Add ?mute to the address for silence, ?vol=0.6 for a quieter voice. Press M to mute/unmute. Missing files are skipped silently. */
+  var Voice = (function () {
+    var muted = /[?&]mute\b/.test(location.search), vm = location.search.match(/[?&]vol=([0-9.]+)/), vol = vm ? Math.min(1, +vm[1]) : 1;
+    var clips = {}, greeting = false, gt = 0, dts = {};
+    var VOICEOVER = /[?&]voice\b/.test(location.search);
+    var LOGO_STING = /[?&]ident\b/.test(location.search);    // the logo sting is off (only the scanning sound and the confirmation chime remain); add ?ident to bring it back    // voice lines are off (sound effects only); add ?voice to the address to bring them back
+    ['approach', 'scan', 'complete', 'scanning', 'confirm', 'ident'].forEach(function (n) { var a = new Audio('audio/' + n + '.mp3?v=1'); a.preload = 'auto'; a.volume = n === 'scanning' ? vol * 0.7 : n === 'ident' ? vol * 0.6 : vol; clips[n] = a; });
+    var fxv = vol * 0.7, ft = 0;                                   // 'scanning' is a sound effect under the voice; it fades out instead of cutting off
+    var fxPaused = false;
+    function pauseFx() { var a = clips.scanning; if (a && !a.paused && !fxPaused) { fxPaused = true; clearInterval(ft); try { a.pause(); } catch (e) {} } }
+    function resumeFx() { var a = clips.scanning; if (a && fxPaused) { fxPaused = false; a.volume = fxv; if (!a.ended) { try { var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} } } }
+    function stopFx() {
+      fxPaused = false;
+      var a = clips.scanning; clearInterval(ft); if (!a || a.paused) return;
+      ft = setInterval(function () { a.volume = Math.max(0, a.volume - fxv / 8); if (a.volume <= 0.001) { clearInterval(ft); try { a.pause(); a.currentTime = 0; } catch (e) {} a.volume = fxv; } }, 40);
+    }
+    function stop() { for (var k in clips) { if (k === 'scanning' || k === 'confirm') continue; try { clips[k].pause(); clips[k].currentTime = 0; } catch (e) {} } stopFx(); greeting = false; clearTimeout(gt); for (var q in dts) clearTimeout(dts[q]); }
+    function play(name, delay) {
+      if (!VOICEOVER && (name === 'approach' || name === 'scan' || name === 'complete')) return;
+      if (!LOGO_STING && name === 'ident') return;
+      if (muted || !clips[name]) return;
+      clearTimeout(dts[name]);
+      if (delay) { dts[name] = setTimeout(function () { play(name); }, delay); return; }
+      if (name === 'approach') stop();
+      if (name === 'complete') { ['approach', 'scan'].forEach(function (k) { try { clips[k].pause(); clips[k].currentTime = 0; } catch (e) {} }); greeting = false; clearTimeout(gt); }
+      var a = clips[name], done = function () { if (name === 'approach') { greeting = false; clearTimeout(gt); } };
+      if (name === 'approach') { greeting = true; gt = setTimeout(done, 12000); }
+      a.onended = a.onerror = done;
+      if (name === 'scanning') { clearInterval(ft); fxPaused = false; a.volume = fxv; }
+      try { a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function (err) { if (err && err.name === 'NotAllowedError') showHint(true); done(); }); } catch (e) { done(); }
+    }
+    // Browsers refuse to play sound until someone has touched the page once. Until then a small hint asks for a tap / key press.
+    var unlocked = false, hint = null, AC = window.AudioContext || window.webkitAudioContext, ctx = null;
+    function showHint(on) {
+      if (muted || (on && unlocked)) return;
+      if (!hint) { hint = document.createElement('div'); hint.id = 'soundHint'; hint.textContent = '\uD83D\uDD08  Tap the screen or press any key to turn on sound'; document.body.appendChild(hint); }
+      hint.style.display = on ? 'block' : 'none';
+    }
+    function unlock() {
+      if (unlocked) return; unlocked = true; showHint(false); if (window.__vidRefresh) window.__vidRefresh();
+      try { if (ctx && ctx.resume) ctx.resume(); } catch (e) {}
+      for (var k in clips) (function (a) {                       // touch every clip once, silently, so later plays are allowed
+        var v = a.volume; a.volume = 0;
+        try { var pr = a.play(); if (pr && pr.then) pr.then(function () { if (!a.onended || a.currentTime < 0.05) { a.pause(); a.currentTime = 0; } a.volume = v; }, function () { a.volume = v; }); else a.volume = v; } catch (e) { a.volume = v; }
+      })(clips[k]);
+    }
+    ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function (ev) { window.addEventListener(ev, unlock, { capture: true, passive: true }); });
+    try { if (AC) { ctx = new AC(); if (ctx.state === 'running') unlocked = true; else setTimeout(function () { if (!unlocked) showHint(true); }, 600); } } catch (e) {}
+    return { play: play, stop: stop, stopFx: stopFx, pauseFx: pauseFx, resumeFx: resumeFx, greetDone: function () { return !greeting; }, toggle: function () { muted = !muted; if (muted) stop(); if (window.__vidRefresh) window.__vidRefresh(); }, audible: function () { return unlocked && !muted; }, vol: function () { return vol; }, isMuted: function () { return muted; },
+      setVol: function (v) { vol = Math.max(0, Math.min(1, +v || 0)); fxv = vol * 0.7; Object.keys(clips).forEach(function (n) { try { clips[n].volume = n === 'scanning' ? fxv : n === 'ident' ? vol * 0.6 : vol; } catch (e) {} }); if (window.__vidRefresh) window.__vidRefresh(); } };
+  })();
+  if (window.__vidRefresh) window.__vidRefresh();
+
+  // the welcome line is said once; if the person turns away and the scan restarts, only "Initiating Face Scan" is repeated
+  function greet(now) {
+    if (!greeted || now - faceSeenAt > CFG.greetAgainMs) { greeted = true; Voice.play('approach'); }
+  }
+
+  /* ---------- walk-up mode: camera stays on and starts the scan when someone approaches ---------- */
+  async function detectWatch() {
+    if (detecting || !detectOpts || !video.videoWidth || stage !== 'idle') return;
+    detecting = true;
+    try {
+      var all = await faceapi.detectAllFaces(video, detectOpts), now = Date.now();
+      var side = Math.min(video.videoWidth, video.videoHeight), big = 0, bigBox = null;
+      all.forEach(function (r) { var sz = Math.max(r.box.width, r.box.height) / side; if (sz > big) { big = sz; bigBox = r.box; } });
+      if (needClear) {                                   // just finished a launch: wait for that person to leave
+        if (big < CFG.minFace) { if (!clearSince) clearSince = now; if (now - clearSince >= CFG.clearMs) needClear = false; }
+        else clearSince = 0;
+        watchSince = 0; return;
+      }
+      if (HOLD) { watchSince = 0; return; }                 // walk-up is on hold (remote control)
+      if (big >= CFG.approachFace && bigBox) {
+        var cx = bigBox.x + bigBox.width / 2, cy = bigBox.y + bigBox.height / 2, w = bigBox.width;
+        if (!watchSince || (CFG.stillMs > 0 && (!stillRef || Math.sqrt((cx - stillRef.cx) * (cx - stillRef.cx) + (cy - stillRef.cy) * (cy - stillRef.cy)) / stillRef.w > CFG.stillMove || Math.abs(w - stillRef.w) / stillRef.w > CFG.stillMove))) {
+          watchSince = now; stillRef = { cx: cx, cy: cy, w: w };       // still moving (or a different face is now the biggest): start the wait again
+        }
+        if (now - watchSince >= Math.max(CFG.approachMs, CFG.stillMs)) { watchSince = 0; clearT('watch'); greet(now); faceSeenAt = now; beginPosition(); }
+      } else watchSince = 0;
+    } catch (e) { watchSince = 0; }
+    finally { detecting = false; }
+  }
+  function enterWatch(afterLaunch) {
+    clearT('watch'); watchSince = 0; clearSince = 0; needClear = !!afterLaunch;
+    if (!AUTO || demo || !stream) return;
+    timers.watch = setInterval(detectWatch, CFG.watchEveryMs);
+  }
+  function camLive() { return !!stream && stream.getTracks().some(function (t) { return t.readyState === 'live'; }); }
+  async function autoBoot() {
+    if (!AUTO || demo || (stage !== 'idle')) return;
+    try {
+      keepAwake();
+      await ensureStream();
+      await ensureModel();
+      app.setAttribute('data-cam', '1'); app.setAttribute('data-auto', 'ok');
+      enterWatch(false);
+    } catch (e) {
+      app.setAttribute('data-cam', '0'); app.setAttribute('data-auto', 'fail');    // browser wants a tap before it will open the camera
+    }
+  }
+  // if the camera drops (tablet slept, tab was in the background), bring it back by itself
+  setInterval(function () {
+    if (AUTO && !demo && stage === 'idle' && !camLive() && !document.hidden) { clearT('watch'); app.setAttribute('data-cam', '0'); autoBoot(); }
+  }, 5000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { keepAwake(); if (AUTO && stage === 'idle' && !camLive()) autoBoot(); } });
+
+  /* ---------- flow ---------- */
+  function deny(msg) { $('deniedNote').textContent = msg; setStage('denied'); }
+
+  async function start() {
+    if (stage !== 'idle' && stage !== 'denied') return;
+    demo = false; app.setAttribute('data-demo', '0');
+    setStage('starting');
+    keepAwake();
+    var s = ensureStream();          // called straight from the tap so iPad Safari allows it
+    var m = ensureModel();
+    try { await s; } catch (e) { deny('Camera access was blocked or no camera was found. Allow camera access in your browser settings, then try again.'); return; }
+    try { await m; } catch (e) { deny('Face detection could not load. Check the connection, reload the page and try again.'); return; }
+    app.setAttribute('data-cam', '1'); app.setAttribute('data-auto', 'ok');
+    greet(Date.now());
+    beginPosition();
+  }
+
+  function startDemo() {
+    clearAll(); stopStream();
+    demo = true; app.setAttribute('data-demo', '1');
+    beginPosition();
+  }
+
+  function beginPosition() {
+    clearT('scan'); clearT('detect'); clearT('demoPos'); clearT('watch');
+    progress = 0; $('scanPct').textContent = '0';
+    focusBox = null; yawHist = []; okSince = 0; lostSince = Date.now(); faceOK = false; lastSeen = 0; hereSince = 0; manual = false;
+    scanner.classList.remove('has', 'paused'); Voice.stopFx();
+    setStage('position');
+    if (demo) {
+      timers.demoPos = setTimeout(function () { scanner.classList.add('has'); faceOK = true; timers.demoPos = setTimeout(beginScan, 700); }, 1800);
+    } else {
+      timers.detect = setInterval(detectOnce, CFG.detectEveryMs);
+    }
+  }
+
+  
+  function beginScan() {
+    clearT('demoPos');
+    progress = 0; $('scanPct').textContent = '0';
+    setStage('scanning');
+    Voice.play('scan', SND.scan); Voice.play('scanning', SND.scanning);
+    var step = 100 / (CFG.scanMs / 60);
+    timers.scan = setInterval(function () {
+      Voice[(PAUSE_ON_LOSS && !demo && Date.now() - lastSeen > Math.max(450, 2.5 * detMs + CFG.detectEveryMs)) ? 'pauseFx' : 'resumeFx']();      // the scan sound stops as soon as the face turns away or leaves
+      if (PAUSE_ON_LOSS && !(demo || present(Date.now()))) return;                       // pause while the face is out of frame
+      progress = Math.min(100, progress + step);
+      $('scanPct').textContent = String(Math.round(progress));
+      if (progress >= 100) granted();
+    }, 60);
+  }
+
+  function granted() {
+    clearT('scan'); clearT('detect');
+    setStage('granted');
+    Voice.stopFx(); Voice.play('confirm', SND.confirm); Voice.play('complete', SND.complete); Voice.play('ident', SND.ident);      // chime, voice, logo sting
+    timers.next = setTimeout(startEnergy, 1500);
+  }
+
+  function startEnergy() {
+    setStage('energy');
+    Ribbons.start('energy');
+    timers.next = setTimeout(startReveal, CFG.energyMs);            // the "after" video's light burst; the launch title and bar come in as the LCDA logo forms
+  }
+
+  function startReveal() {
+    canRestart = false;
+    $('launchNote').textContent = 'Preparing your experience…';
+    $('launchFill').style.width = '0%'; $('launchPct').textContent = '0';
+    var p = 0;
+    setStage('reveal');
+    Ribbons.start('reveal');
+    timers.launch = setInterval(function () {
+      p = Math.min(100, p + 100 / (CFG.launchMs / 50));
+      $('launchFill').style.width = p + '%';
+      $('launchPct').textContent = String(Math.round(p));
+      if (p >= 100) {
+        clearT('launch');
+        $('launchNote').textContent = 'Welcome aboard.';
+        canRestart = true;                 // stays on this page until Space is pressed
+      }
+    }, 50);
+  }
+
+  function reset() {
+    clearAll(); Ribbons.start('ambient'); Voice.stop(); greeted = false;
+    progress = 0; $('scanPct').textContent = '0'; demo = false; app.setAttribute('data-demo', '0');
+    setStage('idle');
+    if (AUTO && !demo) ensureStream().then(function () { app.setAttribute('data-cam', '1'); enterWatch(false); }, function () { autoBoot(); });
+  }
+
+  /* ---------- dot-matrix portrait ---------- */
+  /* ---------- full screen ---------- */
+  var fsBtn = $('fs'), root = document.documentElement;
+  var fsEnabled = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  function inFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  if (fsEnabled && (root.requestFullscreen || root.webkitRequestFullscreen)) {
+    fsBtn.style.display = 'flex';
+    fsBtn.addEventListener('click', function () {
+      if (inFs()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+      else { (root.requestFullscreen || root.webkitRequestFullscreen).call(root); }
+    });
+    var sync = function () { fsBtn.classList.toggle('on', inFs()); };
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+  }
+
+  /* ---------- keep the screen awake ---------- */
+  var wake = null;
+  function keepAwake() {
+    try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); } catch (e) {}
+  }
+    window.addEventListener('pagehide', stopStream);
+
+  /* ---------- wire up ---------- */
+  $('tap').addEventListener('click', start);
+  $('retry').addEventListener('click', start);
+  $('demoBtn').addEventListener('click', startDemo);
+  function restartIfDone(e) {
+    if (stage !== 'reveal' || !canRestart) return;
+    reset();
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' || e.key === ' ' || e.keyCode === 32 || ((e.key === 'Enter' || e.keyCode === 13) && stage === 'reveal')) { if (stage === 'reveal') e.preventDefault(); restartIfDone(); }
+    if (BTN && stage === 'idle' && (e.key === 'Enter' || e.keyCode === 13)) { e.preventDefault(); startNow(); }
+    if (e.key === 'm' || e.key === 'M') Voice.toggle();
+  });
+
+
+  // Starts the whole scan sequence right now (used by the START button and by the phone remote), even if nobody is in front of the camera
+  function startNow() {
+    if (!(stage === 'idle' || stage === 'position' || stage === 'denied' || stage === 'starting')) return;
+    clearAll(); beginPosition(); clearT('detect'); scanner.classList.add('has'); faceOK = true; beginScan();
+  }
+  $('startBtn').addEventListener('click', function () { startNow(); });
+
+  /* ---------- remote control (only when served by server.py and opened with ?remote) ----------
+     A phone on the same Wi-Fi opens http://<this computer>:8765/remote and sends commands; this page listens and reports its state back.
+     Press I on this screen to see the address. */
+  (function () {
+    if (location.protocol.indexOf('http') !== 0 || !/[?&]remote\b/.test(location.search) || !window.EventSource) return;
+    var infoEl = null;
+    function post(path, obj) { try { fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }).catch(function () {}); } catch (e) {} }
+    var repT = 0;
+    window.__rep = function () { clearTimeout(repT); repT = setTimeout(report, 60); };
+    function report() { post('/api/state', { stage: stage, hold: HOLD, muted: Voice.isMuted(), vol: Math.round(Voice.vol() * 100), cam: camLive(), t: Date.now() }); }
+    setInterval(report, 2000);
+    var forceStart = startNow;
+    function run(m) {
+      if (m.cmd === 'start') forceStart();
+      else if (m.cmd === 'restart') { reset(); }
+      else if (m.cmd === 'hold') { HOLD = (m.v === undefined) ? !HOLD : !!m.v; }
+      else if (m.cmd === 'mute') { Voice.toggle(); }
+      else if (m.cmd === 'vol') { Voice.setVol(m.v / 100); }
+      else if (m.cmd === 'replay') { clearAll(); Voice.stop(); Voice.stopFx(); canRestart = false; startEnergy(); }
+      report();
+    }
+    var es = new EventSource('/api/events');
+    es.onmessage = function (e) { try { run(JSON.parse(e.data)); } catch (x) {} };
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'i' && e.key !== 'I') return;
+      if (infoEl) { infoEl.remove(); infoEl = null; return; }
+      fetch('/api/info').then(function (r) { return r.json(); }).then(function (d) {
+        infoEl = document.createElement('div');
+        infoEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;background:rgba(0,20,10,.92);color:#E8FFF0;padding:28px 40px;border-radius:18px;font:600 24px/1.5 system-ui,sans-serif;text-align:center;border:1px solid #4ADE80';
+        infoEl.innerHTML = 'Phone remote control<br><span style="font-size:34px;color:#86EFAC">' + d.urls.join('<br>') + '</span><br><span style="font-size:15px;opacity:.7">Press I to close</span>';
+        document.body.appendChild(infoEl);
+      }).catch(function () {});
+    });
+    report();
+  })();
+
+  // start loading the detector right away so the first scan is quick
+  ensureModel().catch(function () {});
+  if (AUTO) autoBoot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+MOBILE LCDA LAUNCH - OFFLINE VERSION WITH START BUTTON
+=======================================================
+Works with no internet. Everything (video, sound, fonts, face detection) is inside this folder.
+
+HOW IT WORKS
+ The camera comes on by itself and the live picture shows in the circle. NOTHING starts when people walk up.
+ A green START button sits at the bottom of the screen. Press it (mouse, touch, or the Enter key) and the face
+ scanning sequence runs: scan -> "granted" -> launch video. After the launch video, press the SPACE bar to go back
+ to the START screen.
+
+HOW TO START
+ 1. Copy this WHOLE folder to the computer (or run it from the pendrive). If you got a zip, extract it first -
+    do not run it from inside the zip.
+ 2. Windows: double-click  "Start (Windows).bat"
+    Mac:     double-click  "Start (Mac).command"
+ 3. Plug the webcam in BEFORE starting. Chrome (or Edge) must be installed.
+ 4. It opens full screen. Press START when you are ready.
+
+FIRST TIME ON YOUR COMPUTER
+ Windows: if a blue "Windows protected your PC" box appears, click More info, then Run anyway.
+          (Or right-click the zip > Properties > tick Unblock, before extracting.)
+ Mac:     click Done on the warning, then System Settings > Privacy & Security > scroll down > "Open Anyway"
+          next to Start (Mac).command. Or in Terminal run:  xattr -dr com.apple.quarantine <drag this folder here>
+
+PHONE REMOTE CONTROL (optional, needs Python 3 on the computer)
+ Python 3 is free from https://www.python.org/downloads/  (Windows: tick "Add python.exe to PATH" in the installer.)
+ With Python installed, the Start file also runs a small server (a black window that must stay open).
+  1. Put the phone on the SAME Wi-Fi as the computer (a phone hotspot is fine). No internet needed.
+  2. The phone address is printed in the black window, saved in "remote-address.txt", and shown on the show
+     screen when you press the I key. It looks like  http://192.168.1.23:8765/remote
+  3. Open it on the phone. START NOW presses the START button for you; Restart goes back to the START screen;
+     Replay launch plays the launch video again; Sound / - + for mute and volume.
+ First time on Windows: if Windows Firewall asks about Python, tick "Private networks" and Allow.
+ Anyone on the same Wi-Fi who knows the address can press the buttons. For a PIN, add  --pin 1234  after
+ "server.py" in the Start file.
+
+TO QUIT / RESTART
+ - Quit the full-screen window:  Windows Alt+F4   |   Mac Command+Q   (then close the black window if there is one)
+ - After the launch scene, press the SPACE bar to go back to the START screen.
+
+USEFUL TIPS (add to the end of the address, e.g. index.html?mute)
+ ?mute        no sound
+ ?vol=0.6     quieter
+ M key        mute / unmute while running
+ ?debug       show detection numbers on screen
+ To use the walk-up version (starts by itself when someone approaches), add  ?auto  to the address
+ or use the other package, Mobile-LCDA-Offline.
+
+SHOWING ON A TV OR BIG SCREEN
+ Connect the computer to the screen by HDMI and choose Duplicate (Windows: Win+P). Smart-TV browsers usually cannot
+ run this from local files or use a USB webcam, so run it on a laptop or mini PC.
