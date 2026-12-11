@@ -179,7 +179,7 @@ html:not(.oldscene) .denied h2,html:not(.oldscene) .denied p{color:#E8FFF0}
 #startBtn{display:none;position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);z-index:20;font-family:'Sora',system-ui,sans-serif;font-weight:700;letter-spacing:.22em;text-indent:.22em;font-size:24px;font-size:clamp(20px,2.4vw,38px);color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:999px;padding:.55em 2.6em;background:linear-gradient(#22C55E,#15803D);box-shadow:0 0 0 0 rgba(74,222,128,.6),0 10px 40px rgba(0,0,0,.45);cursor:pointer;animation:startPulse 2.2s ease-out infinite}
 #startBtn:active{filter:brightness(1.15)}
 #startBtn:focus{outline:3px solid #fff;outline-offset:4px}
-html.btn [data-stage=idle] #startBtn{display:block}
+html.startmode [data-stage=idle] #startBtn{display:block}
 @keyframes startPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.65),0 10px 40px rgba(0,0,0,.45)}70%{box-shadow:0 0 0 26px rgba(74,222,128,0),0 10px 40px rgba(0,0,0,.45)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0),0 10px 40px rgba(0,0,0,.45)}}
 </style>
 </head>
@@ -302,7 +302,7 @@ html.btn [data-stage=idle] #startBtn{display:block}
   };
   // walk-up mode is the default. Add ?tap to the address to go back to tap-the-circle.
   var AUTO = !/[?&]tap\b/.test(location.search), BTN = !/[?&]auto\b/.test(location.search), HOLD = BTN;   // ?button: the camera still starts by itself but nothing starts until START is pressed
-  if (BTN) document.documentElement.className += ' btn';
+  if (BTN) document.documentElement.className += ' startmode';
   var DEBUG = /[?&]debug\b/.test(location.search), ym = location.search.match(/[?&]yaw=([0-9.]+)/);
   (function () { var m = location.search.match(/[?&]still=([0-9.]+)/); if (m) CFG.stillMove = +m[1]; })();   // ?debug shows the live head-turn value; ?yaw=0.12 changes the limit
   if (ym) CFG.maxYaw = +ym[1];
