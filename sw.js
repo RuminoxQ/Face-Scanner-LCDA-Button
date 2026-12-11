@@ -1,6 +1,6 @@
 /* Offline support: the first visit (with internet) saves the whole show on the device; after that it opens with no internet.
    Raise VERSION whenever any file changes so devices pick up the new files the next time they are online. */
-var VERSION = 'lcda-button-v3';
+var VERSION = 'lcda-button-v5';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'skyline.png',
   'vendor/face-api.compat.js', 'vendor/mqtt.min.js', 'vendor/qrcode.js', 'remote.html', 'vendor/model-embedded.js', 'vendor/model/tiny_face_detector_model-weights_manifest.json', 'vendor/model/tiny_face_detector_model.bin',
@@ -52,7 +52,7 @@ self.addEventListener('fetch', function (e) {
       var done = false;
       var timer = setTimeout(function () { fromCache().then(function (r) { if (r && !done) { done = true; resolve(r); } }); }, 2500);
       function fromCache() { return caches.match('index.html', { ignoreSearch: true }); }
-      fetch(req).then(function (r) { if (!done) { done = true; clearTimeout(timer); resolve(r); caches.open(VERSION).then(function (c) { c.put('index.html', r.clone()); }); } }).catch(function () { clearTimeout(timer); fromCache().then(function (r) { if (!done) { done = true; resolve(r || Response.error()); } }); });
+      fetch(req, { cache: 'no-cache' }).then(function (r) { if (!done) { done = true; clearTimeout(timer); resolve(r); caches.open(VERSION).then(function (c) { c.put('index.html', r.clone()); }); } }).catch(function () { clearTimeout(timer); fromCache().then(function (r) { if (!done) { done = true; resolve(r || Response.error()); } }); });
     }));
     return;
   }

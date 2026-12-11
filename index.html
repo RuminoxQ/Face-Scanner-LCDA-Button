@@ -977,7 +977,7 @@ html.btn [data-stage=idle] #startBtn{display:block}
                    The screen makes a private room code and shows a QR code (tap the small phone icon bottom-left, or press I).
                    ?room=CODE picks the code yourself, ?broker=wss://... uses your own broker. */
   (function () {
-    var qs = location.search, NET = /[?&](net\b|room=)/.test(qs);
+    var qs = location.search, NET = /[?&](net\b|room=)/.test(qs) || (/^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname) && !/[?&](remote|nonet)\b/.test(qs));   // on by default on the hosted page; ?nonet turns it off
     var LOCAL = !NET && location.protocol.indexOf('http') === 0 && /[?&]remote\b/.test(qs) && !!window.EventSource;
     if (!NET && !LOCAL) return;
     var infoEl = null, transport = null;
@@ -1041,14 +1041,14 @@ html.btn [data-stage=idle] #startBtn{display:block}
         infoEl = document.createElement('div');
         infoEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;background:rgba(0,20,10,.94);color:#E8FFF0;padding:26px 36px;border-radius:18px;font:600 20px/1.5 system-ui,sans-serif;text-align:center;border:1px solid #4ADE80;max-width:90vw';
         var qr = '';
-        if (NET && window.qrcode) { try { var q = qrcode(0, 'M'); q.addData(d.url); q.make(); qr = '<div style="background:#fff;display:inline-block;padding:12px;border-radius:10px;margin:10px 0">' + q.createSvgTag({ cellSize: 6, margin: 0, scalable: false }) + '</div><br>'; } catch (e) {} }
-        infoEl.innerHTML = 'Phone remote' + (NET ? ' (scan with the phone camera)' : '') + '<br>' + qr + '<span style="font-size:' + (NET ? '15' : '30') + 'px;color:#86EFAC;word-break:break-all">' + d.text + '</span><br><span style="font-size:14px;opacity:.7">Tap anywhere or press I to close</span>';
+        if (window.qrcode && d.url) { try { var q = qrcode(0, 'M'); q.addData(d.url); q.make(); qr = '<div style="background:#fff;display:inline-block;padding:12px;border-radius:10px;margin:10px 0">' + q.createSvgTag({ cellSize: 6, margin: 0, scalable: false }) + '</div><br>'; } catch (e) {} }
+        infoEl.innerHTML = 'Phone remote (scan with the phone camera)' + '<br>' + qr + '<span style="font-size:' + (NET ? '15' : '30') + 'px;color:#86EFAC;word-break:break-all">' + d.text + '</span><br><span style="font-size:14px;opacity:.7">Tap anywhere or press I to close</span>';
         infoEl.addEventListener('click', function () { infoEl.remove(); infoEl = null; });
         document.body.appendChild(infoEl);
       }).catch(function () {});
     }
     document.addEventListener('keydown', function (e) { if (e.key === 'i' || e.key === 'I') showInfo(); });
-    if (NET) {
+    {
       loadScript('vendor/qrcode.js').catch(function () {});
       var b = document.createElement('button');
       b.id = 'remoteBtn'; b.type = 'button'; b.setAttribute('aria-label', 'Phone remote'); b.textContent = '📱';
