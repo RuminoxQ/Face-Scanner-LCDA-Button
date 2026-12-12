@@ -959,6 +959,27 @@ html.startmode [data-stage=idle] #startBtn{display:block}
   document.addEventListener('keydown', function (e) {
     if (e.code === 'Space' || e.key === ' ' || e.keyCode === 32 || ((e.key === 'Enter' || e.keyCode === 13) && stage === 'reveal')) { if (stage === 'reveal') e.preventDefault(); restartIfDone(); }
     if (BTN && stage === 'idle' && (e.key === 'Enter' || e.keyCode === 13)) { e.preventDefault(); startNow(); }
+    /* presentation clicker / pointer keys (they act as a keyboard).
+       Next / Back keys: START on the idle screen, and back to the idle screen after the launch video.
+       Home keys (Home, F5, B, full stop - the "home" / "blank" button): in the walk-up version they switch the
+       walk-up trigger ON HOLD and back (a small message shows which); in the START-button version they act like Next. */
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      var nk = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].indexOf(e.key) >= 0;
+      var hk = ['Home', 'End', 'F5', 'b', 'B', '.'].indexOf(e.key) >= 0;
+      if (hk && !BTN) {
+        e.preventDefault();
+        HOLD = !HOLD;
+        var hm = document.getElementById('holdMsg');
+        if (!hm) { hm = document.createElement('div'); hm.id = 'holdMsg'; hm.style.cssText = 'position:fixed;left:50%;top:4vh;transform:translateX(-50%);z-index:60;padding:12px 26px;border-radius:999px;font:700 22px/1.2 system-ui,sans-serif;letter-spacing:.06em;color:#fff;transition:opacity .4s;pointer-events:none'; document.body.appendChild(hm); }
+        hm.textContent = HOLD ? 'WALK-UP ON HOLD' : 'WALK-UP ON';
+        hm.style.background = HOLD ? 'rgba(180,83,9,.92)' : 'rgba(22,163,74,.92)';
+        hm.style.opacity = '1'; clearTimeout(hm._t); hm._t = setTimeout(function () { hm.style.opacity = '0'; }, 1800);
+        if (window.__rep) window.__rep();
+      } else if (nk || hk) {
+        e.preventDefault();
+        if (stage === 'idle') startNow(); else if (stage === 'reveal') restartIfDone();
+      }
+    }
     if (e.key === 'm' || e.key === 'M') Voice.toggle();
   });
 

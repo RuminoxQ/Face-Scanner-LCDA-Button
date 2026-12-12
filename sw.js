@@ -1,6 +1,6 @@
 /* Offline support: the first visit (with internet) saves the whole show on the device; after that it opens with no internet.
    Raise VERSION whenever any file changes so devices pick up the new files the next time they are online. */
-var VERSION = 'lcda-button-v6';
+var VERSION = 'lcda-button-v7';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'skyline.png',
   'vendor/face-api.compat.js', 'vendor/mqtt.min.js', 'vendor/qrcode.js', 'remote.html', 'vendor/model-embedded.js', 'vendor/model/tiny_face_detector_model-weights_manifest.json', 'vendor/model/tiny_face_detector_model.bin',
