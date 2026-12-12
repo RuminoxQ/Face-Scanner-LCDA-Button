@@ -956,6 +956,18 @@ html.startmode [data-stage=idle] #startBtn{display:block}
     if (stage !== 'reveal' || !canRestart) return;
     reset();
   }
+  /* ?keys : shows every key the keyboard / clicker sends (for finding out what a clicker button sends) */
+  if (/[?&]keys\b/.test(location.search)) {
+    var kd = document.createElement('div');
+    kd.style.cssText = 'position:fixed;left:12px;top:12px;z-index:99;background:rgba(0,0,0,.8);color:#86EFAC;font:600 18px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px 16px;border-radius:10px;max-width:46vw;white-space:pre-wrap';
+    kd.textContent = 'KEY CHECK - press the buttons\n';
+    document.body.appendChild(kd);
+    var klog = [];
+    window.addEventListener('keydown', function (e) {
+      klog.unshift('key=' + JSON.stringify(e.key) + '  code=' + e.code + '  keyCode=' + e.keyCode + (e.ctrlKey ? ' +Ctrl' : '') + (e.metaKey ? ' +Cmd' : '') + (e.altKey ? ' +Alt' : '') + (e.shiftKey ? ' +Shift' : ''));
+      klog = klog.slice(0, 8); kd.textContent = 'KEY CHECK - press the buttons\n' + klog.join('\n');
+    }, true);
+  }
   document.addEventListener('keydown', function (e) {
     if (e.code === 'Space' || e.key === ' ' || e.keyCode === 32 || ((e.key === 'Enter' || e.keyCode === 13) && stage === 'reveal')) { if (stage === 'reveal') e.preventDefault(); restartIfDone(); }
     if (BTN && stage === 'idle' && (e.key === 'Enter' || e.keyCode === 13)) { e.preventDefault(); startNow(); }
@@ -965,7 +977,7 @@ html.startmode [data-stage=idle] #startBtn{display:block}
        walk-up trigger ON HOLD and back (a small message shows which); in the START-button version they act like Next. */
     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
       var nk = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].indexOf(e.key) >= 0;
-      var hk = ['Home', 'End', 'F5', 'b', 'B', '.'].indexOf(e.key) >= 0;
+      var hk = ['Home', 'End', 'F5', 'b', 'B', '.', 'Escape', 'BrowserHome', 'MediaPlayPause', 'MediaStop', 'ContextMenu', 'h', 'H'].indexOf(e.key) >= 0;
       if (hk && !BTN) {
         e.preventDefault();
         HOLD = !HOLD;
