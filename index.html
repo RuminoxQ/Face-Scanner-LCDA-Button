@@ -333,7 +333,7 @@ html.startmode [data-stage=idle] #startBtn{display:block}
     return {
       stage: function (st) {
         clearTimeout(park);
-        if (st === 'idle' || st === 'starting' || st === 'position' || st === 'denied') { go(L); park = setTimeout(function () { rest(S); rest(A); }, 900); }
+        if (st === 'idle' || st === 'starting' || st === 'position' || st === 'denied') { go(L); A.muted = true; S.muted = true; park = setTimeout(function () { rest(S); rest(A); }, 900); }
         else if (st === 'scanning') { go(S, 0); park = setTimeout(function () { L.pause(); }, 900); }
         else if (st === 'energy') { go(A, 0); park = setTimeout(function () { L.pause(); S.pause(); }, 900); }
       }
@@ -969,6 +969,21 @@ html.startmode [data-stage=idle] #startBtn{display:block}
       klog = klog.slice(0, 8); kd.textContent = 'KEY CHECK - press the buttons\n' + klog.join('\n');
     }, true);
   }
+  /* quiet "back to the start page" button: bottom-right corner, almost invisible, works in every stage (also during the launch video) */
+  (function () {
+    var hb = document.createElement('button');
+    hb.id = 'homeBtn'; hb.type = 'button'; hb.setAttribute('aria-label', 'Back to start');
+    hb.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:35;width:54px;height:54px;border-radius:50%;border:0;background:transparent;cursor:pointer;opacity:.10;padding:0;-webkit-tap-highlight-color:transparent';
+    hb.innerHTML = '<span style="display:block;width:12px;height:12px;border-radius:50%;background:#fff;margin:auto"></span>';
+    hb.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (stage === 'idle') return;
+      clearAll(); Voice.stop(); try { Voice.stopFx(); } catch (x) {} canRestart = false; reset();
+    });
+    hb.addEventListener('mouseenter', function () { hb.style.opacity = '.5'; });
+    hb.addEventListener('mouseleave', function () { hb.style.opacity = '.10'; });
+    document.body.appendChild(hb);
+  })();
   function showHold() {
     var hm = document.getElementById('holdMsg');
     if (!hm) { hm = document.createElement('div'); hm.id = 'holdMsg'; hm.style.cssText = 'position:fixed;left:50%;top:4vh;transform:translateX(-50%);z-index:60;padding:12px 26px;border-radius:999px;font:700 22px/1.2 system-ui,sans-serif;letter-spacing:.06em;color:#fff;transition:opacity .4s;pointer-events:none'; document.body.appendChild(hm); }
