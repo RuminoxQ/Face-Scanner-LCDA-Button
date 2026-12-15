@@ -301,7 +301,7 @@ html.startmode [data-stage=idle] #startBtn{display:block}
     clearMs: 1500       // after a launch, the camera must see nobody for this long before it will start again
   };
   // walk-up mode is the default. Add ?tap to the address to go back to tap-the-circle.
-  var AUTO = !/[?&]tap\b/.test(location.search), BTN = !/[?&]auto\b/.test(location.search), HOLD = BTN;   // ?button: the camera still starts by itself but nothing starts until START is pressed
+  var AUTO = !/[?&]tap\b/.test(location.search), BTN = !/[?&]auto\b/.test(location.search), HOLD = !/[?&]walkup\b/.test(location.search);   /* on open nothing starts by itself: only the START button, the clicker or the phone remote. ?walkup = scan starts by itself when someone steps up (Back on the clicker or the phone remote's Hold button switches it) */   // ?button: the camera still starts by itself but nothing starts until START is pressed
   if (BTN) document.documentElement.className += ' startmode';
   var DEBUG = /[?&]debug\b/.test(location.search), ym = location.search.match(/[?&]yaw=([0-9.]+)/);
   (function () { var m = location.search.match(/[?&]still=([0-9.]+)/); if (m) CFG.stillMove = +m[1]; })();   // ?debug shows the live head-turn value; ?yaw=0.12 changes the limit
