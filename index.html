@@ -328,14 +328,15 @@ html.startmode [data-stage=idle] #startBtn{display:block}
   if (OLDSCENE) document.documentElement.className += ' oldscene';
   var Vid = (function () {
     var L = $('vLoop'), S = $('vScan'), A = $('vAfter'), E = $('vEnd'), park = 0;
+    var ENDSND = /[?&]endsound\b/.test(location.search);   // the looping anniversary video at the end is silent; ?endsound brings its music back
     var SCANVOL = /[?&]scanvid\b/.test(location.search);   // the sound of the two videos before the launch video (ring loop + scan dissolve) is off; ?scanvid brings it back
     function audible() { return typeof Voice !== 'undefined' && Voice && Voice.audible && Voice.audible(); }
     function go(v, t) {
       try { if (t != null) v.currentTime = t; } catch (e) {}
-      v.muted = !audible() || ((v === L || v === S) && !SCANVOL); try { v.volume = Voice.vol(); } catch (e) {}
+      v.muted = !audible() || ((v === L || v === S) && !SCANVOL) || (v === E && !ENDSND); try { v.volume = Voice.vol(); } catch (e) {}
       try { var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; try { v.play(); } catch (e) {} }); } catch (e) {}      // if the browser refuses sound, play silently rather than freeze the picture
     }
-    window.__vidRefresh = function () { [L, S, A, E].forEach(function (v) { v.muted = !audible() || ((v === L || v === S) && !SCANVOL); try { v.volume = Voice.vol(); } catch (e) {} if (!v.paused && v.muted === false) { try { v.play(); } catch (e) {} } }); };
+    window.__vidRefresh = function () { [L, S, A, E].forEach(function (v) { v.muted = !audible() || ((v === L || v === S) && !SCANVOL) || (v === E && !ENDSND); try { v.volume = Voice.vol(); } catch (e) {} if (!v.paused && v.muted === false) { try { v.play(); } catch (e) {} } }); };
     function rest(v) { try { v.pause(); v.currentTime = 0; } catch (e) {} }
     function endOff() { endStarted = false; $('app').removeAttribute('data-end'); A.muted = true; clearTimeout(endT); setTimeout(function () { if ($('app').getAttribute('data-end') !== '1') rest(E); }, 1300); }
     var endT = 0;
