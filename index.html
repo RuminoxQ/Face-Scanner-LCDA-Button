@@ -159,6 +159,9 @@ button{font-family:inherit}
 [data-stage=idle] #vLoop,[data-stage=starting] #vLoop,[data-stage=position] #vLoop,[data-stage=denied] #vLoop{opacity:1}
 [data-stage=scanning] #vScan,[data-stage=granted] #vScan{opacity:1}
 [data-stage=energy] #vAfter,[data-stage=reveal] #vAfter{opacity:1}
+[data-stage=energy] #vAfter,[data-stage=reveal] #vAfter{transition:opacity 1.2s ease}
+#app[data-end="1"] #vAfter{opacity:0}
+#app[data-end="1"] #vEnd{opacity:1;transition:opacity 1.2s ease}
 html:not(.oldscene) svg.abs,html:not(.oldscene) #fireflies,html:not(.oldscene) .forest,html:not(.oldscene) .scape,html:not(.oldscene) .skyline,html:not(.oldscene) .hills,html:not(.oldscene) #silk{display:none!important}
 html:not(.oldscene) #reveal .logo{display:none}
 html:not(.oldscene) #scene{padding:0 4vw}
@@ -190,6 +193,7 @@ html.startmode [data-stage=idle] #startBtn{display:block}
 <video id="vLoop" src="video/before-loop.mp4" muted loop autoplay playsinline preload="auto"></video>
 <video id="vScan" src="video/before-scan.mp4" muted playsinline preload="auto"></video>
 <video id="vAfter" src="video/after.mp4" muted playsinline preload="auto"></video>
+<video id="vEnd" src="video/after-loop.mp4" muted loop playsinline preload="auto"></video>
 </div>
 
 <section id="silk" class="layer" aria-hidden="true">
@@ -320,22 +324,30 @@ html.startmode [data-stage=idle] #startBtn{display:block}
   var OLDSCENE = /[?&]scene\b/.test(location.search), RIBBONS = OLDSCENE || /[?&]ribbons\b/.test(location.search);
   if (OLDSCENE) document.documentElement.className += ' oldscene';
   var Vid = (function () {
-    var L = $('vLoop'), S = $('vScan'), A = $('vAfter'), park = 0;
+    var L = $('vLoop'), S = $('vScan'), A = $('vAfter'), E = $('vEnd'), park = 0;
     var SCANVOL = /[?&]scanvid\b/.test(location.search);   // the sound of the two videos before the launch video (ring loop + scan dissolve) is off; ?scanvid brings it back
     function audible() { return typeof Voice !== 'undefined' && Voice && Voice.audible && Voice.audible(); }
     function go(v, t) {
       try { if (t != null) v.currentTime = t; } catch (e) {}
-      v.muted = !audible() || (v !== A && !SCANVOL); try { v.volume = Voice.vol(); } catch (e) {}
+      v.muted = !audible() || ((v === L || v === S) && !SCANVOL); try { v.volume = Voice.vol(); } catch (e) {}
       try { var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; try { v.play(); } catch (e) {} }); } catch (e) {}      // if the browser refuses sound, play silently rather than freeze the picture
     }
-    window.__vidRefresh = function () { [L, S, A].forEach(function (v) { v.muted = !audible() || (v !== A && !SCANVOL); try { v.volume = Voice.vol(); } catch (e) {} if (!v.paused && v.muted === false) { try { v.play(); } catch (e) {} } }); };
+    window.__vidRefresh = function () { [L, S, A, E].forEach(function (v) { v.muted = !audible() || ((v === L || v === S) && !SCANVOL); try { v.volume = Voice.vol(); } catch (e) {} if (!v.paused && v.muted === false) { try { v.play(); } catch (e) {} } }); };
     function rest(v) { try { v.pause(); v.currentTime = 0; } catch (e) {} }
+    function endOff() { $('app').removeAttribute('data-end'); A.muted = true; clearTimeout(endT); setTimeout(function () { if ($('app').getAttribute('data-end') !== '1') rest(E); }, 1300); }
+    var endT = 0;
+    // when the launch video is over, a looping background (video/after-loop.mp4, with its own sound) fades in behind
+    A.addEventListener('ended', function () {
+      var st = $('app').getAttribute('data-stage');
+      if (st !== 'energy' && st !== 'reveal') return;
+      go(E, 0); $('app').setAttribute('data-end', '1');
+    });
     return {
       stage: function (st) {
         clearTimeout(park);
-        if (st === 'idle' || st === 'starting' || st === 'position' || st === 'denied') { go(L); A.muted = true; S.muted = true; park = setTimeout(function () { rest(S); rest(A); }, 900); }
+        if (st === 'idle' || st === 'starting' || st === 'position' || st === 'denied') { go(L); A.muted = true; S.muted = true; E.muted = true; endOff(); park = setTimeout(function () { rest(S); rest(A); }, 900); }
         else if (st === 'scanning') { go(S, 0); park = setTimeout(function () { L.pause(); }, 900); }
-        else if (st === 'energy') { go(A, 0); park = setTimeout(function () { L.pause(); S.pause(); }, 900); }
+        else if (st === 'energy') { endOff(); go(A, 0); park = setTimeout(function () { L.pause(); S.pause(); }, 900); }
       }
     };
   })();

@@ -1,13 +1,13 @@
 /* Offline support: the first visit (with internet) saves the whole show on the device; after that it opens with no internet.
    Raise VERSION whenever any file changes so devices pick up the new files the next time they are online. */
-var VERSION = 'lcda-button-v13';
+var VERSION = 'lcda-button-v14';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'skyline.png',
   'vendor/face-api.compat.js', 'vendor/mqtt.min.js', 'vendor/qrcode.js', 'remote.html', 'vendor/model-embedded.js', 'vendor/model/tiny_face_detector_model-weights_manifest.json', 'vendor/model/tiny_face_detector_model.bin',
   'fonts/sora-latin-600-normal.woff2', 'fonts/sora-latin-700-normal.woff2', 'fonts/sora-latin-800-normal.woff2',
   'fonts/dm-sans-latin-400-normal.woff2', 'fonts/dm-sans-latin-500-normal.woff2', 'fonts/dm-sans-latin-700-normal.woff2',
   'audio/scan.mp3', 'audio/scanning.mp3', 'audio/confirm.mp3', 'audio/complete.mp3', 'audio/approach.mp3', 'audio/ident.mp3',
-  'video/before-loop.mp4', 'video/before-scan.mp4', 'video/after.mp4'
+  'video/before-loop.mp4', 'video/before-scan.mp4', 'video/after.mp4', 'video/after-loop.mp4'
 ];
 
 self.addEventListener('install', function (e) {
