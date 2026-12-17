@@ -161,7 +161,10 @@ button{font-family:inherit}
 [data-stage=energy] #vAfter,[data-stage=reveal] #vAfter{opacity:1}
 [data-stage=energy] #vAfter,[data-stage=reveal] #vAfter{transition:opacity 1.2s ease}
 #app[data-end="1"] #vAfter{opacity:0}
-#app[data-end="1"] #vEnd{opacity:1;transition:opacity 1.2s ease}
+/* the loop starts a touch larger, lower and darker so its logo lands exactly on the last frame of the launch video, then eases to its true position while it fades in */
+#vEnd{transform:translate(.83%,2.6%) scale(1.03);filter:brightness(.92);transition:none}
+#app[data-end="1"] #vEnd{opacity:1;transform:none;filter:none;transition:opacity 1.8s ease,transform 3s ease-in-out,filter 3s ease-in-out}
+#app[data-end="1"] #vAfter{transition:opacity 2.2s ease .3s}
 html:not(.oldscene) svg.abs,html:not(.oldscene) #fireflies,html:not(.oldscene) .forest,html:not(.oldscene) .scape,html:not(.oldscene) .skyline,html:not(.oldscene) .hills,html:not(.oldscene) #silk{display:none!important}
 html:not(.oldscene) #reveal .logo{display:none}
 html:not(.oldscene) #scene{padding:0 4vw}
@@ -334,14 +337,21 @@ html.startmode [data-stage=idle] #startBtn{display:block}
     }
     window.__vidRefresh = function () { [L, S, A, E].forEach(function (v) { v.muted = !audible() || ((v === L || v === S) && !SCANVOL); try { v.volume = Voice.vol(); } catch (e) {} if (!v.paused && v.muted === false) { try { v.play(); } catch (e) {} } }); };
     function rest(v) { try { v.pause(); v.currentTime = 0; } catch (e) {} }
-    function endOff() { $('app').removeAttribute('data-end'); A.muted = true; clearTimeout(endT); setTimeout(function () { if ($('app').getAttribute('data-end') !== '1') rest(E); }, 1300); }
+    function endOff() { endStarted = false; $('app').removeAttribute('data-end'); A.muted = true; clearTimeout(endT); setTimeout(function () { if ($('app').getAttribute('data-end') !== '1') rest(E); }, 1300); }
     var endT = 0;
     // when the launch video is over, a looping background (video/after-loop.mp4, with its own sound) fades in behind
-    A.addEventListener('ended', function () {
-      var st = $('app').getAttribute('data-stage');
+    var endStarted = false;
+    function startEnd() {
+      if (endStarted) return; var st = $('app').getAttribute('data-stage');
       if (st !== 'energy' && st !== 'reveal') return;
-      go(E, 0); $('app').setAttribute('data-end', '1');
-    });
+      endStarted = true;
+      go(E, 0); try { E.volume = 0; } catch (x) {}
+      var t0 = Date.now(), tg = Voice.vol();
+      var rp = setInterval(function () { var k = Math.min(1, (Date.now() - t0) / 2200); try { E.volume = tg * k; } catch (x) {} if (k >= 1) clearInterval(rp); }, 60);
+      $('app').setAttribute('data-end', '1');
+    }
+    A.addEventListener('timeupdate', function () { if (A.duration && A.currentTime >= A.duration - 0.6) startEnd(); });
+    A.addEventListener('ended', startEnd);
     return {
       stage: function (st) {
         clearTimeout(park);
